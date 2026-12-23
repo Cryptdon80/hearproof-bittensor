@@ -25,12 +25,77 @@ const PHONE_PATTERN = /(?:\+?234|0)[\s-]?\(?[789][01]\d\)?[\s-]?\d{3}[\s-]?\d{4}
 function qtyBefore(text, index) {
   const before = text.slice(Math.max(0, index - 42), index).toLowerCase();
   const tokens = before.split(/[^a-z0-9]+/).filter(Boolean);
-  for (let i = tokens.length - 1; i >= Math.max(0, tokens.length - 4); i--) {
+  for (let i = tokens.length - 1; i >= Math.max(0, tokens.length - 5); i--) {
     const t = tokens[i];
+    if (t === "dozen") return tokens[i - 1] === "half" ? 6 : 12;
     if (/^\d+$/.test(t)) return Number(t);
     if (QTY_WORDS[t]) return QTY_WORDS[t];
   }
   return 1;
+}
+
+// Negation guard: "no chicken", "without chicken", "do not add serum"
+// mean the item is excluded, not ordered. Only the clause immediately
+// before the alias counts, so "no chicken, just two jollof" excludes
+// chicken and still orders the jollof.
+export function isNegatedBefore(text, index) {
+  const clauseStart = Math.max(
+    text.lastIndexOf(".", index), text.lastIndexOf(",", index),
+    text.lastIndexOf(";", index), text.lastIndexOf(" just ", index),
+  );
+  const tokens = text.slice(clauseStart + 1, index).toLowerCase()
+    .split(/[^a-z']+/).filter(Boolean).slice(-5);
+  return tokens.some((t) => ["no", "not", "without", "never", "skip", "remove", "exclude"].includes(t))
+    || tokens.join(" ").includes("don't want") || tokens.join(" ").includes("do not");
+}
+
+// Delivery instruction: where the rider should leave or hand over the
+// order. Gate against upstairs is material, it changes what the rider
+// does, so it is extracted and compared like address and time.
+const INSTRUCTION_PATTERNS = [
+  [/leave (?:it |them )?at the gate|drop (?:it |them )?at the gate|at the gate\b/, "leave at the gate"],
+  [/bring (?:it |them )?upstairs|come upstairs|upstairs\b/, "bring upstairs"],
+  [/meet (?:me )?downstairs|downstairs\b/, "meet downstairs"],
+  [/leave (?:it |them )?at (?:the )?reception|reception desk/, "leave at reception"],
+  [/leave (?:it |them )?with (?:the )?security|security post/, "leave with security"],
+  [/call (?:me )?when you (?:arrive|get here)|call on arrival/, "call on arrival"],
+  [/leave (?:it |them )?at (?:my |the )?door|doorstep/, "leave at the door"],
+];
+export function extractInstruction(text) {
+  const lower = String(text || "").toLowerCase();
+  for (const [pattern, value] of INSTRUCTION_PATTERNS) {
+    const m = lower.match(pattern);
+    if (m) return { value, evidence: sentenceEvidenceSafe(text, m.index) };
+  }
+  return { value: null, evidence: null };
+}
+function sentenceEvidenceSafe(text, index) {
+  const source = String(text || "");
+  let start = 0;
+  for (let i = index - 1; i >= 0; i--) { if (".!?;\n".includes(source[i])) { start = i + 1; break; } }
+  let end = source.length;
+  for (let i = index; i < source.length; i++) { if (".!?;\n".includes(source[i])) { end = i; break; } }
+  return source.slice(start, end).trim() || null;
+}
+
+// Shop catalog import. CSV rows: name,price,alias1|alias2. Bad rows are
+// reported with line numbers, never silently dropped or guessed.
+export function parseCatalogCsv(csv) {
+  const lines = String(csv || "").split(/\r?\n/).filter((l) => l.trim());
+  const catalog = []; const errors = [];
+  lines.forEach((line, i) => {
+    if (i === 0 && /^name\s*,/i.test(line)) return;
+    const parts = line.split(",").map((x) => x.trim());
+    const [name, priceRaw, aliasRaw] = parts;
+    const price = Number(String(priceRaw || "").replace(/[^0-9.]/g, ""));
+    if (!name || !Number.isFinite(price) || price <= 0) {
+      errors.push({ line: i + 1, text: line, reason: "Needs a name and a positive price." });
+      return;
+    }
+    const aliases = [...new Set([name.toLowerCase(), ...(aliasRaw ? aliasRaw.split("|").map((a) => a.trim().toLowerCase()).filter(Boolean) : [])])];
+    catalog.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name, price, aliases });
+  });
+  return { catalog, errors };
 }
 
 // Full evidence clause for an item. The old build sliced 18 characters
@@ -74,6 +139,7 @@ export function parseOrder(transcript, catalog = CATALOG) {
   const text = String(transcript || "").trim();
   const lower = text.toLowerCase();
   const items = [];
+  const excludedItems = [];
   const used = new Set();
   const sorted = [...catalog].sort((a, b) =>
     Math.max(...b.aliases.map((x) => x.length)) - Math.max(...a.aliases.map((x) => x.length)));
@@ -81,6 +147,11 @@ export function parseOrder(transcript, catalog = CATALOG) {
     for (const alias of product.aliases) {
       const at = lower.indexOf(alias);
       if (at === -1 || used.has(product.id)) continue;
+      if (isNegatedBefore(lower, at)) {
+        excludedItems.push({ id: product.id, name: product.name, evidence: evidenceSpan(text, at, alias.length, catalog) });
+        used.add(product.id);
+        break;
+      }
       const qty = qtyBefore(lower, at);
       items.push({
         id: product.id, name: product.name, qty, position: at,
@@ -118,6 +189,7 @@ export function parseOrder(transcript, catalog = CATALOG) {
   return {
     transcript: text,
     items,
+    excludedItems,
     subtotal: items.reduce((s, i) => s + i.lineTotal, 0),
     phone: phoneMatch ? phoneMatch[0].replace(/[\s-]/g, "") : null,
     size: sizeMatch ? sizeMatch[1] : null,
@@ -151,7 +223,7 @@ export function secondPassParse(transcript, catalog = CATALOG) {
         best = { at, alias };
       }
     }
-    if (!best) continue;
+    if (!best || isNegatedBefore(lower, best.at)) continue;
     const after = lower.slice(best.at + best.alias.length, best.at + best.alias.length + 30);
     const afterQty = after.match(/^\s*(?:x|×)\s*(\d{1,2})\b/)
       || after.match(/^\s*,\s*(one|two|three|four|five|six|\d{1,2})\s+(?:please|of them)\b/)
@@ -166,7 +238,9 @@ export function secondPassParse(transcript, catalog = CATALOG) {
       );
       const clause = lower.slice(clauseStart + 1, best.at);
       const tokens = clause.split(/[^a-z0-9]+/).filter(Boolean);
-      for (const t of tokens) {
+      for (let ti = 0; ti < tokens.length; ti++) {
+        const t = tokens[ti];
+        if (t === "dozen") { qty = tokens[ti - 1] === "half" ? 6 : 12; break; }
         if (/^\d+$/.test(t)) { qty = Number(t); break; }
         if (QTY_WORDS[t] && t !== "a" && t !== "an") { qty = QTY_WORDS[t]; break; }
       }
@@ -726,7 +800,7 @@ export function sentenceEvidence(text, index) {
 
 const NAME_STOPWORDS = new Set([
   "please", "send", "calling", "here", "the", "a", "an", "sorry", "hello",
-  "good", "just", "looking", "trying", "asking", "checking", "not", "sure",
+  "good", "just", "looking", "trying", "asking", "checking", "not", "sure", "when", "you", "arrive", "on", "arrival", "back", "later",
 ]);
 
 function extractName(text) {
@@ -773,6 +847,7 @@ export function extractOrderFields(transcript, catalog = CATALOG) {
   const timeAt = order.time ? text.toLowerCase().search(/\b(?:before|by|at)\s+\d/) : -1;
   const phoneMatch = text.match(PHONE_PATTERN);
   const phoneAt = phoneMatch ? phoneMatch.index : -1;
+  const instruction = extractInstruction(text);
   const prices = order.priceMentionDetails.map((p) => ({
     itemId: p.itemIds[0] || null,
     itemName: p.itemIds[0] ? (catalog.find((c) => c.id === p.itemIds[0]) || {}).name : null,
@@ -795,6 +870,9 @@ export function extractOrderFields(transcript, catalog = CATALOG) {
     phone: order.phone,
     phoneEvidence: phoneAt >= 0 ? sentenceEvidence(text, phoneAt) : null,
     size: order.size,
+    instruction: instruction.value,
+    instructionEvidence: instruction.evidence,
+    excludedItems: order.excludedItems || [],
     subtotal: order.subtotal,
     payOnDelivery: order.payOnDelivery,
     asksDeliveryFee: order.asksDeliveryFee,
@@ -940,6 +1018,11 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
       ? `Quick check on size: is it size ${x} or size ${y}? The two listeners heard different sizes. Please reply with the size you want.`
       : `Quick check on size: is it size ${x || y}? Only one listener heard a size. Please reply yes, or send the right size.`);
 
+  scalar("instruction", "Delivery instruction", a.instruction, b.instruction, a.instructionEvidence, b.instructionEvidence, normaliseWords,
+    (x, y) => x && y
+      ? `Quick check on handover: should the rider ${x} or ${y}? The two listeners heard different instructions. Please reply with the right one.`
+      : `Quick check on handover: should the rider ${x || y}? Only one listener heard an instruction. Please reply yes, or send the right one.`);
+
   const questions = diffs.map((d) => d.question);
   const summaryLine = (d) => {
     if (d.field === "qty") return `${d.name} quantity, Listener 1 heard ${d.listenerA}, Listener 2 heard ${d.listenerB}`;
@@ -956,7 +1039,7 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
       status: "verified", agree: true, listenerA: a, listenerB: b, diffs, agreed, immaterial,
       questions, clarifyingQuestion: null,
       ticket: {
-        name: a.name, address: a.address, time: a.time, phone: a.phone, size: a.size,
+        name: a.name, address: a.address, time: a.time, phone: a.phone, size: a.size, instruction: a.instruction,
         items: a.items.map((item) => ({
           ...item,
           evidenceA: item.evidence,
@@ -1044,8 +1127,8 @@ export const EVAL_CASES = [
   { id: "eval-08", transcript: "One vitamin c serum and one zobo to Yaba please. My number is 0705 555 0198.", expectedItems: { serum: 1, zobo: 1 }, expectedVerdict: "ready", note: "Longest alias wins for the serum." },
   { id: "eval-09", transcript: "Please send two or three meat pies to Yaba. My number is 0803 555 0142.", expectedItems: { meatpie: 3 }, expectedVerdict: "ask_first", note: "Ambiguous quantity. The passes disagree, so the customer is asked 3 or 2." },
   { id: "eval-10", transcript: "Please send jollof rice x2 to Ikeja. My number is 0803 555 0142.", expectedItems: { jollof: 2 }, expectedVerdict: "ask_first", note: "Quantity after the item. Pass A drafts 1, pass B reads 2, so it asks. The draft quantity is still wrong until the customer replies." },
-  { id: "eval-11", transcript: "Please send half dozen meat pies to Yaba. My number is 0803 555 0142.", expectedItems: { meatpie: 6 }, expectedVerdict: "ready", note: "Known miss. Half dozen is not in the quantity words yet." },
-  { id: "eval-12", transcript: "No chicken please, just two jollof rice to Ikeja. My number is 0803 555 0142.", expectedItems: { jollof: 2 }, expectedVerdict: "ready", note: "Known miss. Negation is not handled, so chicken is wrongly included." },
+  { id: "eval-11", transcript: "Please send half dozen meat pies to Yaba. My number is 0803 555 0142.", expectedItems: { meatpie: 6 }, expectedVerdict: "ready", note: "Half dozen reads as six." },
+  { id: "eval-12", transcript: "No chicken please, just two jollof rice to Ikeja. My number is 0803 555 0142.", expectedItems: { jollof: 2 }, expectedVerdict: "ready", note: "Negation excludes chicken, jollof still ordered." },
   { id: "eval-13", transcript: "Please send two zobo to Yaba.", expectedItems: { zobo: 2 }, expectedVerdict: "ask_first", note: "No phone number." },
   { id: "eval-14", transcript: "Please send two zobo. My number is 0803 555 0142.", expectedItems: { zobo: 2 }, expectedVerdict: "ask_first", note: "No delivery area." },
   { id: "eval-15", transcript: "Please send two plates of fried rice to Yaba. My number is 0803 555 0142.", expectedItems: {}, expectedVerdict: "hold", note: "Item outside the catalog. Hold instead of substituting." },
@@ -1128,7 +1211,7 @@ export const MATERIAL_BENCHMARK_CASES = [
   { id: "mat-13", kind: "material", field: "size", note: "Size differs, size 12 against size 14.", a: "Please send one ankara two piece size 12 to Yaba. My number is 0803 555 0142.", b: "Please send one ankara two piece size 14 to Yaba. My number is 0803 555 0142." },
   { id: "mat-14", kind: "material", field: "size", note: "Size present in one transcript only, sneakers size 43.", a: "Please send one sneakers size 43 to Ikeja. My number is 0803 555 0142.", b: "Please send one sneakers to Ikeja. My number is 0803 555 0142." },
   { id: "mat-15", kind: "material", field: "name", note: "Changed letter in the name, Amara against Amaka. A different name, not a spelling variant.", a: "My name is Amara Okafor. Please send two zobo to Yaba. My number is 0803 555 0142.", b: "My name is Amaka Okafor. Please send two zobo to Yaba. My number is 0803 555 0142." },
-  { id: "mat-16", kind: "material", field: "instruction", note: "Known miss. Delivery instruction differs, gate against upstairs, but no instruction field is extracted yet, so both transcripts verify. Listed as a miss, not hidden.", a: "Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. Leave it at the gate. My number is 0803 555 0142.", b: "Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. Bring it upstairs. My number is 0803 555 0142." },
+  { id: "mat-16", kind: "material", field: "instruction", note: "Delivery instruction differs, gate against upstairs. Material, must ask.", a: "Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. Leave it at the gate. My number is 0803 555 0142.", b: "Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. Bring it upstairs. My number is 0803 555 0142." },
   // Immaterial: same meaning, must verify with no false ask.
   { id: "imm-01", kind: "immaterial", field: "phone", note: "Phone prefix formatting, leading 0 against +234 with the same digits.", a: "Please send two zobo to Yaba. My number is 0803 555 0142.", b: "Please send two zobo to Yaba. My number is +234 803 555 0142." },
   { id: "imm-02", kind: "immaterial", field: "phone", note: "Phone grouping, spaces against dashes with the same digits.", a: "Please send two zobo to Yaba. My number is 0803 555 0142.", b: "Please send two zobo to Yaba. My number is 0803-555-0142." },
@@ -1144,8 +1227,16 @@ export const MATERIAL_BENCHMARK_CASES = [
   { id: "imm-12", kind: "immaterial", field: "item", note: "Item alias, jollof against jollof rice, same catalog item.", a: "Please send two jollof to Yaba. My number is 0803 555 0142.", b: "Please send two jollof rice to Yaba. My number is 0803 555 0142." },
   { id: "imm-13", kind: "immaterial", field: "size", note: "Size format, size: 12 against size twelve.", a: "Please send one ankara two piece, size: 12, to Yaba. My number is 0803 555 0142.", b: "Please send one ankara two piece size twelve to Yaba. My number is 0803 555 0142." },
   { id: "imm-14", kind: "immaterial", field: "formatting", note: "Casing and punctuation across the whole transcript only.", a: "Please send two zobo to Yaba! My number is 0803 555 0142.", b: "please send two zobo to Yaba. My number is 0803 555 0142." },
-  { id: "imm-15", kind: "immaterial", field: "qty", note: "Known miss, false ask. Half dozen against six meat pies is the same quantity, but half dozen is not in the quantity words yet, so it asks.", a: "Please send half dozen meat pies to Yaba. My number is 0803 555 0142.", b: "Please send six meat pies to Yaba. My number is 0803 555 0142." },
-  { id: "imm-16", kind: "immaterial", field: "item", note: "Known miss, false ask. No chicken against chicken simply absent is the same order, but negation is not handled yet, so it asks.", a: "No chicken please, just two jollof rice to Ikeja. My number is 0803 555 0142.", b: "Please send two jollof rice to Ikeja. My number is 0803 555 0142." },
+  { id: "imm-15", kind: "immaterial", field: "qty", note: "Half dozen against six meat pies is the same quantity.", a: "Please send half dozen meat pies to Yaba. My number is 0803 555 0142.", b: "Please send six meat pies to Yaba. My number is 0803 555 0142." },
+  { id: "imm-16", kind: "immaterial", field: "item", note: "No chicken against chicken simply absent is the same order.", a: "No chicken please, just two jollof rice to Ikeja. My number is 0803 555 0142.", b: "Please send two jollof rice to Ikeja. My number is 0803 555 0142." },
+  { id: "mat-17", kind: "material", field: "instruction", note: "Call on arrival against leave at the gate. Different handover.", a: "Please send two zobo to Yaba. Call me when you arrive. My number is 0803 555 0142.", b: "Please send two zobo to Yaba. Leave it at the gate. My number is 0803 555 0142." },
+  { id: "mat-18", kind: "material", field: "instruction", note: "Instruction present in one transcript only, bring upstairs.", a: "Please send two zobo to Yaba. Bring it upstairs. My number is 0803 555 0142.", b: "Please send two zobo to Yaba. My number is 0803 555 0142." },
+  { id: "mat-19", kind: "material", field: "qty", note: "Half dozen against a dozen meat pies.", a: "Please send half dozen meat pies to Yaba. My number is 0803 555 0142.", b: "Please send a dozen meat pies to Yaba. My number is 0803 555 0142." },
+  { id: "mat-20", kind: "material", field: "item", note: "Chicken excluded in one, ordered in the other.", a: "No chicken please, just two jollof rice to Ikeja. My number is 0803 555 0142.", b: "Please send two jollof rice and one chicken to Ikeja. My number is 0803 555 0142." },
+  { id: "imm-17", kind: "immaterial", field: "qty", note: "A dozen against twelve meat pies.", a: "Please send a dozen meat pies to Yaba. My number is 0803 555 0142.", b: "Please send 12 meat pies to Yaba. My number is 0803 555 0142." },
+  { id: "imm-18", kind: "immaterial", field: "item", note: "Without serum against serum absent.", a: "Without serum please, just one ankara two piece size 12 to Yaba. My number is 0803 555 0142.", b: "Please send one ankara two piece size 12 to Yaba. My number is 0803 555 0142." },
+  { id: "imm-19", kind: "immaterial", field: "instruction", note: "Same gate instruction, wording order differs.", a: "Please send two zobo to Yaba. Leave it at the gate. My number is 0803 555 0142.", b: "Leave it at the gate please. Send two zobo to Yaba. My number is 0803 555 0142." },
+  { id: "imm-20", kind: "immaterial", field: "instruction", note: "Same call instruction, arrive wording differs.", a: "Please send two zobo to Yaba. Call me when you arrive. My number is 0803 555 0142.", b: "Please send two zobo to Yaba. Call on arrival. My number is 0803 555 0142." },
 ];
 
 // Run the labelled pairs through the same compareTranscripts the

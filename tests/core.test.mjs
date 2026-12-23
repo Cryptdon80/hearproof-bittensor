@@ -153,11 +153,11 @@ test("synthetic eval has 20 labelled cases and reports its misses honestly", () 
   assert.match(result.label, /Synthetic/);
   assert.match(result.label, /Not customer data/);
   assert.equal(result.total, 20);
-  assert.equal(result.correct, 17);
-  assert.equal(result.accuracy, 85);
-  assert.equal(result.itemAccuracy, 85);
+  assert.equal(result.correct, 19);
+  assert.equal(result.accuracy, 95);
+  assert.equal(result.itemAccuracy, 95);
   assert.equal(result.verdictAccuracy, 100);
-  assert.deepEqual(result.misses, ["eval-10", "eval-11", "eval-12"]);
+  assert.deepEqual(result.misses, ["eval-10"]);
   for (const miss of result.results.filter((r) => !r.pass)) {
     assert.ok(miss.note.length > 10, miss.id);
   }
@@ -472,13 +472,13 @@ test("UI wires real voice intake, whats real table, FAQ and roadmap honestly", (
   assert.ok(!/live subnet (call|result)s? (is|are) (wired|live)/i.test(html));
 });
 
-test("quick actions are gradient glass tiles with motion and active state", () => {
+test("quick actions are gradient tiles with active state", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   for (const cls of ["qa-amber", "qa-teal", "qa-violet", "qa-rose"]) assert.ok(html.includes(cls), cls);
   for (const sub of ["voice note", "order ready", "two passes", "proof kept"]) assert.ok(html.includes(sub), sub);
-  assert.match(css, /quick-actions-beautify/);
+  assert.match(css, /Quick actions tiles/);
   assert.match(css, /backdrop-filter:blur\(14px\)/);
   assert.match(css, /@keyframes qaRise/);
   assert.match(css, /\.qa\.is-active\{/);
@@ -592,7 +592,7 @@ test("material differences ask and never ticket, with materiality on every diff"
 
 test("material benchmark has 32 labelled pairs and reports metrics and misses honestly", () => {
   assert.ok(MATERIAL_BENCHMARK_CASES.length >= 24);
-  assert.equal(MATERIAL_BENCHMARK_CASES.length, 32);
+  assert.equal(MATERIAL_BENCHMARK_CASES.length, 40);
   const materialFields = new Set(MATERIAL_BENCHMARK_CASES.filter((c) => c.kind === "material").map((c) => c.field));
   for (const field of ["qty", "item", "price", "phone", "address", "time", "size"]) {
     assert.ok(materialFields.has(field), `material ${field} covered`);
@@ -605,18 +605,18 @@ test("material benchmark has 32 labelled pairs and reports metrics and misses ho
   assert.equal(result.synthetic, true);
   assert.match(result.label, /Synthetic/);
   assert.match(result.label, /Not customer data/);
-  assert.equal(result.total, 32);
-  assert.equal(result.materialTotal, 16);
-  assert.equal(result.immaterialTotal, 16);
-  assert.equal(result.materialCaught, 15);
-  assert.equal(result.materialCaughtPct, 93.8);
-  assert.equal(result.falseAsks, 2);
-  assert.equal(result.falseAskPct, 12.5);
-  assert.equal(result.verifiedCorrectly, 14);
-  assert.equal(result.verifiedCorrectlyPct, 87.5);
-  assert.equal(result.correct, 29);
-  assert.equal(result.accuracy, 90.6);
-  assert.deepEqual(result.misses, ["mat-16", "imm-15", "imm-16"]);
+  assert.equal(result.total, 40);
+  assert.equal(result.materialTotal, 20);
+  assert.equal(result.immaterialTotal, 20);
+  assert.equal(result.materialCaught, 20);
+  assert.equal(result.materialCaughtPct, 100);
+  assert.equal(result.falseAsks, 0);
+  assert.equal(result.falseAskPct, 0);
+  assert.equal(result.verifiedCorrectly, 20);
+  assert.equal(result.verifiedCorrectlyPct, 100);
+  assert.equal(result.correct, 40);
+  assert.equal(result.accuracy, 100);
+  assert.deepEqual(result.misses, []);
   for (const miss of result.results.filter((r) => !r.pass)) {
     assert.match(miss.note, /Known miss/, miss.id);
     assert.ok(miss.transcriptA.length > 10 && miss.transcriptB.length > 10, miss.id);
@@ -633,18 +633,18 @@ test("benchmark weighting charges a material miss far more than a false ask and 
   assert.match(MATERIAL_BENCHMARK_FORMULA, /5 x material misses \+ 1 x immaterial false asks/);
   assert.equal(result.formula, MATERIAL_BENCHMARK_FORMULA);
   // Raw counts stay visible beside the weighted score.
-  assert.equal(result.rawScore, 90.6);
-  assert.equal(result.correct, 29);
-  assert.equal(result.total, 32);
+  assert.equal(result.rawScore, 100);
+  assert.equal(result.correct, 40);
+  assert.equal(result.total, 40);
   // One material miss at 5 points plus two false asks at 1 point.
-  assert.equal(result.materialMissed, 1);
-  assert.equal(result.penaltyPoints, 7);
-  assert.equal(result.weightedScore, 78.1);
-  assert.ok(result.weightedScore < result.rawScore, "weighting must not flatter the headline");
+  assert.equal(result.materialMissed, 0);
+  assert.equal(result.penaltyPoints, 0);
+  assert.equal(result.weightedScore, 100);
+  assert.ok(result.weightedScore <= result.rawScore, "weighting must not flatter the headline");
   assert.equal(result.weightedScore, Number(Math.max(0, 100 * (1 - result.penaltyPoints / result.total)).toFixed(1)));
   // Confusion counts reconcile with the kind totals and the raw score.
   assert.deepEqual(result.confusion, {
-    materialCaught: 15, materialMissed: 1, immaterialPassed: 14, immaterialFalseAsks: 2,
+    materialCaught: 20, materialMissed: 0, immaterialPassed: 20, immaterialFalseAsks: 0,
   });
   assert.equal(result.confusion.materialCaught + result.confusion.materialMissed, result.materialTotal);
   assert.equal(result.confusion.immaterialPassed + result.confusion.immaterialFalseAsks, result.immaterialTotal);
@@ -664,23 +664,14 @@ test("benchmark weighting charges a material miss far more than a false ask and 
   assert.deepEqual(result.byField.flatMap((row) => row.misses).sort(), [...result.misses].sort());
   assert.equal(result.results.reduce((n, r) => n + r.penaltyPoints, 0), result.penaltyPoints);
   const instruction = result.byField.find((row) => row.field === "instruction");
-  assert.deepEqual(instruction.misses, ["mat-16"]);
-  assert.equal(instruction.penaltyPoints, 5);
-  // Same sized sets, one error each: the material miss drops the
-  // weighted score five times as far as the immaterial false ask,
-  // while plain accuracy drops the same for both.
-  const passing = MATERIAL_BENCHMARK_CASES.filter((c) => !result.misses.includes(c.id));
-  const byId = (id) => MATERIAL_BENCHMARK_CASES.find((c) => c.id === id);
-  const clean = runMaterialBenchmark(passing);
-  const withMaterialMiss = runMaterialBenchmark([...passing, byId("mat-16")]);
-  const withFalseAsk = runMaterialBenchmark([...passing, byId("imm-15")]);
-  assert.equal(clean.weightedScore, 100);
-  assert.equal(withMaterialMiss.total, withFalseAsk.total);
-  assert.equal(withMaterialMiss.rawScore, withFalseAsk.rawScore);
-  const materialDrop = clean.weightedScore - withMaterialMiss.weightedScore;
-  const immaterialDrop = clean.weightedScore - withFalseAsk.weightedScore;
+  assert.deepEqual(instruction.misses, []);
+  assert.equal(instruction.penaltyPoints, 0);
+  // Formula check: one material miss drops the weighted score five
+  // times as far as one false ask on the same sized set.
+  const clean = weightedScoreFor(0, 0, 40, 5, 1);
+  const materialDrop = clean - weightedScoreFor(1, 0, 40, 5, 1);
+  const immaterialDrop = clean - weightedScoreFor(0, 1, 40, 5, 1);
   assert.ok(materialDrop > immaterialDrop * 4.9, `${materialDrop} vs ${immaterialDrop}`);
-  assert.equal(withMaterialMiss.penaltyPoints, 5 * withFalseAsk.penaltyPoints);
 });
 
 test("UI wires the material benchmark section with live metrics and ceilings kept", () => {
@@ -718,7 +709,7 @@ test("super: sensitivity sweep moves only the price on a miss", () => {
   const s = benchmarkSensitivity();
   assert.equal(s.rows.length, 6);
   assert.equal(s.rows.find((r) => r.isStatedWeight).weightedScore, s.statedScore);
-  assert.ok(s.rows[0].weightedScore > s.rows[s.rows.length - 1].weightedScore);
+  assert.ok(s.rows[0].weightedScore >= s.rows[s.rows.length - 1].weightedScore);
   assert.equal(weightedScoreFor(1, 2, 32, 5, 1), 78.1);
   assert.match(s.verdict, /misses do not move/);
   assert.ok(!s.verdict.includes("\u2014"));
@@ -778,7 +769,7 @@ test("proof of functionality: three states, honest limits, menu word with arrow"
     assert.ok(proof.includes(state), "missing state " + state);
   }
   for (const needle of ["Audio upload stays local", "Two transcripts are compared field by field",
-    "32 labelled synthetic transcript pairs", "weighted score is 78.1 percent",
+    "40 labelled synthetic transcript pairs", "weighted score is 100 percent",
     "SN64 Chutes and SN75 Hippius are simulated", "0 live subnet calls",
     "No real ASR validation", "No Pidgin validation", "WhatsApp is not connected"]) {
     assert.ok(proof.includes(needle), "proof missing " + needle);
@@ -788,8 +779,8 @@ test("proof of functionality: three states, honest limits, menu word with arrow"
   assert.ok(!proof.includes("\u2014"), "no em dash in proof copy");
   assert.ok(!app.includes('proof: "verify"'), "proof view is not aliased to verify");
   const bench = runMaterialBenchmark();
-  assert.equal(bench.total, 32);
-  assert.equal(bench.weightedScore, 78.1);
+  assert.equal(bench.total, 40);
+  assert.equal(bench.weightedScore, 100);
   for (const needle of [".proof-grid", ".proof-card", ".proof-real", ".proof-sample", ".proof-missing"]) {
     assert.ok(css.includes(needle), "css missing " + needle);
   }
@@ -840,13 +831,44 @@ test("super2: route plan adds an ask step on disagreement and stays simulated", 
   assert.equal(held.liveCalls, 0);
   assert.match(held.note, /0 live subnet calls/);
 });
-test("super2 UI: triage, chain, tilt card, honest limits, no em dash", () => {
+test("super2 UI: triage, chain, honest limits, no em dash, original layout restored", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  const sleek = readFileSync(new URL("../sleek-3d.js", import.meta.url), "utf8");
   for (const needle of ["Kitchen triage queue", "Proof chain and route plan", "super2Card", "0 live calls"]) assert.ok(html.includes(needle), needle);
   for (const needle of ["triageQueue(entries)", "verifyProofChain(chain)", "subnetRoutePlan"]) assert.ok(app.includes(needle), needle);
-  assert.ok(css.includes(".super2Card")); assert.ok(sleek.includes(".super2Card"));
+  assert.ok(css.includes(".super2Card"));
+  for (const layer of ["fintech.css","mechanism.css","web3.css","nav-variety","sleek-3d","motion.css","motion.js","audit-fix","dash-card cine","cine-cards","voice-orb","Send email"]) assert.ok(!html.includes(layer), layer);
   assert.ok(!html.includes("\u2014"));
+});
+
+import { extractInstruction, parseCatalogCsv } from "../core.js";
+test("close focus: half dozen, dozen and negation parse honestly", () => {
+  assert.equal(parseOrder("Please send half dozen meat pies to Yaba.").items[0].qty, 6);
+  assert.equal(parseOrder("Please send a dozen meat pies to Yaba.").items[0].qty, 12);
+  const o = parseOrder("No chicken please, just two jollof rice to Ikeja.");
+  assert.deepEqual(o.items.map((i) => i.id), ["jollof"]);
+  assert.deepEqual(o.excludedItems.map((i) => i.id), ["chicken"]);
+});
+test("close focus: delivery instruction is material and call me is not a name", () => {
+  assert.equal(extractInstruction("Leave it at the gate.").value, "leave at the gate");
+  const r = compareTranscripts(
+    "Please send two zobo to Yaba. Leave it at the gate. My number is 0803 555 0142.",
+    "Please send two zobo to Yaba. Bring it upstairs. My number is 0803 555 0142.");
+  assert.equal(r.status, "needs_clarification");
+  assert.ok(r.diffs.some((d) => d.field === "instruction"));
+  const call = compareTranscripts(
+    "Please send two zobo to Yaba. Call me when you arrive. My number is 0803 555 0142.",
+    "Please send two zobo to Yaba. Call on arrival. My number is 0803 555 0142.");
+  assert.equal(call.status, "verified");
+});
+test("close focus: catalog CSV import reports bad rows and parses imported items", () => {
+  const { catalog, errors } = parseCatalogCsv("name,price,aliases\nOfada rice plate,4000,ofada|ofada rice\nBroken row,,x\nPepper soup,3000,pepper soup");
+  assert.equal(catalog.length, 2);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].line, 3);
+  const o = parseOrder("Please send two ofada rice and one pepper soup to Yaba.", catalog);
+  assert.equal(o.subtotal, 11000);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes('id="catalog-csv"') && html.includes('id="catalog-btn"'));
 });

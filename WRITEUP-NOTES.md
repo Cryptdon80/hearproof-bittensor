@@ -11,3 +11,5 @@
 - Tests 48 passing. Writeup note: lead the demo with a disagreeing note, show the triage queue, then break the proof chain on purpose and show the fail index. Do not claim live subnet use.
 
 Proof states for the writeup: implemented and tested above. Sample or simulated and not yet states stay as labelled in the app proof section. No sponsor integration is claimed beyond what the app states.
+
+Close focus update: half dozen, negation and delivery instruction now handled and tested. Benchmark 40 labelled synthetic pairs, 40 of 40, weighted 100, synthetic only not real accuracy. Eval 19 of 20 synthetic. Catalog CSV import added. SN64 and SN75 still simulated, 0 live subnet calls. Demo: disagreeing gate against upstairs note asks, no chicken order verifies, catalog import parses ofada rice.

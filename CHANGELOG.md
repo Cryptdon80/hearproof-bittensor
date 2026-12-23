@@ -69,3 +69,11 @@ Plain benchmark accuracy charged a material miss (false ticket risk) the same as
 - Motion: new cards use the sleek 3D tilt layer with a gradient edge and reduced motion guard. Hamburger lines become an X while open, menu words with small arrows unchanged.
 - Honest limits kept: SN64 and SN75 simulated, no real ASR validation, no Pidgin validation, WhatsApp not connected, sample notes are demonstration material.
 - Tests 48 passing. Writeup note: lead the demo with a disagreeing note, show the triage queue, then break the proof chain on purpose and show the fail index. Do not claim live subnet use.
+
+## Close focus, 2026-12-23 late
+- Fixed three known parser misses: half dozen and dozen quantities, negation exclusions (no chicken, without serum), delivery instruction field (gate, upstairs, reception, security, call on arrival, doorstep) compared as material.
+- Fixed name extraction reading "Call me when you arrive" as a name.
+- Benchmark expanded 32 to 40 labelled synthetic pairs, now 40 of 40, weighted 100 synthetic only. Eval 19 of 20 synthetic, miss eval-10 stays listed.
+- Shop catalog CSV import with bad row reporting and imported item test parse.
+- Hero head graphic replaced with clean voice waveform ticket visual.
+- Tests 51 passing. Not deployed in this pass, repairs deploying separately. Live link still https://cryptdon80.github.io/hearproof-bittensor/

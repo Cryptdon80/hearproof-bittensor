@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-sleek="voice" data-mechanism="spectral">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,12 +8,7 @@
 <script>(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=q||localStorage.getItem("hearproof-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0f1e'/%3E%3Cpath d='M9 16h2l2-6 3 12 3-8 1.5 2H23' stroke='%237dd3fc' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="motion.css">
-<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#f5c451}</style><link rel="stylesheet" href="fintech.css">
-<link rel="stylesheet" href="nav-variety.css">
-<link rel="stylesheet" href="web3.css">
-<link rel="stylesheet" href="mechanism.css">
-<link rel="stylesheet" href="audit-fix.css"></head>
+</head>
 <body>
 <header class="topbar">
   <a class="brand" href="#home" data-goto="home" aria-label="HearProof home">
@@ -54,36 +49,8 @@
 
 <main>
   <section class="view active" id="view-home" aria-label="Home">
-    <div class="dash-card cine">
-      <div class="cine-glow" aria-hidden="true"></div>
-      <svg class="voice-orb" viewBox="0 0 320 320" aria-hidden="true">
-        <defs>
-          <radialGradient id="orbCore" cx="42%" cy="38%" r="72%">
-            <stop offset="0%" stop-color="#ffe9bd"/>
-            <stop offset="34%" stop-color="#f5b95e"/>
-            <stop offset="68%" stop-color="#8a4d1d"/>
-            <stop offset="100%" stop-color="#1c1006"/>
-          </radialGradient>
-          <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#fff3d6"/>
-            <stop offset="55%" stop-color="#ffb347"/>
-            <stop offset="100%" stop-color="#ff7a2f"/>
-          </linearGradient>
-        </defs>
-        <circle class="orb-ring r1" cx="160" cy="160" r="146"/>
-        <circle class="orb-ring r2" cx="160" cy="160" r="122"/>
-        <path class="orb-face" d="M196 52c44 18 68 58 64 104-2 26-12 44-24 58l8 34c1 8-5 14-13 14h-58c-9 0-15-7-14-15l3-30c-34-8-58-34-64-70-7-45 18-86 60-101 13-5 27-3 38 6z"/>
-        <path class="orb-visor" d="M104 138c34-20 86-22 128-2"/>
-        <g class="orb-wave">
-          <rect x="118" y="196" width="7" height="26" rx="3.5"/>
-          <rect x="134" y="186" width="7" height="46" rx="3.5"/>
-          <rect x="150" y="176" width="7" height="66" rx="3.5"/>
-          <rect x="166" y="188" width="7" height="42" rx="3.5"/>
-          <rect x="182" y="198" width="7" height="22" rx="3.5"/>
-        </g>
-        <circle class="orb-dot" cx="160" cy="160" r="5"/>
-      </svg>
-      <div class="cine-copy">
+    <div class="dash-card">
+      <div>
         <div class="dash-top">
           <span class="status-pill"><span class="pulse" aria-hidden="true"></span>Real local voice intake, simulated subnets</span>
         </div>
@@ -95,33 +62,6 @@
           <div><strong id="stat-ask">0</strong><span>need one check</span></div>
           <div><strong>0</strong><span>auto sent</span></div>
         </div>
-      </div>
-      <aside class="cine-cards" aria-label="How HearProof checks a note">
-        <div class="glass-card">
-          <div class="glass-head"><span>Pass A</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
-          <strong>SN64 Chutes</strong>
-          <small>Simulated adapter. Reads items, quantities, place.</small>
-          <img class="glass-photo" src="assets/shop-counter.jpg" alt="Shop counter where a customer pays for an order" loading="lazy">
-        </div>
-        <div class="glass-card">
-          <div class="glass-head"><span>Pass B</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
-          <div class="metric-row">
-            <svg class="metric-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-value" cx="32" cy="32" r="27"/></svg>
-            <div><strong>85%</strong><small>exact on 20 synthetic cases, labelled</small></div>
-          </div>
-          <small>Local stand in today. Disagreement asks, never guesses.</small>
-        </div>
-        <div class="glass-card slim">
-          <div class="glass-head"><span>Receipt</span><span class="live-dot" aria-hidden="true"></span></div>
-          <strong>SN75 Hippius</strong>
-          <small>Simulated. Proof fingerprint on every ticket.</small>
-        </div>
-      </aside>
-      <figure class="cine-photo"><img src="assets/shop-counter.jpg" alt="Customer paying at a shop counter" loading="lazy"><figcaption>Real shop counter. Sample photo, not a customer.</figcaption></figure>
-      <div class="metric-circles" aria-label="HearProof at a glance">
-        <span><strong>2</strong><small>passes</small></span>
-        <span><strong>20</strong><small>eval cases</small></span>
-        <span><strong>0</strong><small>auto sent</small></span>
       </div>
     </div>
 
@@ -238,7 +178,7 @@
       </div>
       <ul>
         <li><strong>Synthetic:</strong> the eval cases and the material disagreement benchmark pairs in the menu were written and labelled for this prototype. They are not customer notes and the scores are not a real world accuracy claim. Benchmark misses stay listed on the benchmark page.</li>
-        <li><strong>Simulated ceilings:</strong> checked score capped at 90 percent while subnet passes are simulated, 0 live subnet calls, transcription manual or browser dependent, 20 synthetic eval cases, 32 synthetic benchmark pairs, 7 demo catalog items. The full ceiling list sits on every ticket and receipt.</li>
+        <li><strong>Simulated ceilings:</strong> checked score capped at 90 percent while subnet passes are simulated, 0 live subnet calls, transcription manual or browser dependent, 20 synthetic eval cases, 40 synthetic benchmark pairs, 7 demo catalog items. The full ceiling list sits on every ticket and receipt.</li>
         <li><strong>Judge path:</strong> on a disagreement you can edit the clarifying question, type the answer, change ticket lines and re-verify. That simulates the customer answer for testing. It is not a customer confirmation.</li>
         <li><strong>Never:</strong> auto sending to a customer. A person approves every reply.</li>
       </ul>
@@ -253,7 +193,7 @@
       <details><summary>What happens when the listeners disagree?</summary>
         <p>No verified ticket is issued. You get the list of exact differing fields, what each listener heard, the evidence quote from each transcript, and one clarifying question you can copy to the customer. Fields both listeners agreed on are shown separately. Nothing is averaged or picked for you.</p></details>
       <details><summary>What counts as a material disagreement?</summary>
-        <p>A difference that changes what is dispatched, where, when, to whom, or at what price: quantity, an item heard by only one listener, quoted price, phone digits, address, delivery time, size, or a genuinely different name. Those must ask and never become a ticket on a guess. The same meaning written differently does not block: casing, punctuation, phone grouping or the +234 prefix, 7pm against 7:00pm or 19:00, address abbreviations, price formatting, or a minor name spelling variant such as Okafor against Okaforr. The Material benchmark page in the menu measures both sides on 32 labelled synthetic pairs and lists its misses.</p></details>
+        <p>A difference that changes what is dispatched, where, when, to whom, or at what price: quantity, an item heard by only one listener, quoted price, phone digits, address, delivery time, size, or a genuinely different name. Those must ask and never become a ticket on a guess. The same meaning written differently does not block: casing, punctuation, phone grouping or the +234 prefix, 7pm against 7:00pm or 19:00, address abbreviations, price formatting, or a minor name spelling variant such as Okafor against Okaforr. The Material benchmark page in the menu measures both sides on 40 labelled synthetic pairs and lists its misses.</p></details>
       <details><summary>Are the Bittensor subnets live?</summary>
         <p>No. SN64 Chutes and SN75 Hippius are simulated adapters in this prototype, labelled simulated everywhere they appear. There is no live subnet call, API key, wallet or testnet registration. Wiring those is an owner step, listed in the table above.</p></details>
       <details><summary>Which items does it recognise?</summary>
@@ -326,7 +266,7 @@
   </section>
 
   <section class="view" id="view-benchmark" aria-label="Material disagreement benchmark">
-    <div class="section-head top"><h2>Material disagreement benchmark</h2><p>When must two readings ask, and when is a difference only formatting? 32 labelled transcript pairs, run live through the same comparison as the ticket.</p></div>
+    <div class="section-head top"><h2>Material disagreement benchmark</h2><p>When must two readings ask, and when is a difference only formatting? 40 labelled transcript pairs, run live through the same comparison as the ticket.</p></div>
     <div id="benchmark-body"><div class="card"><p>Running the benchmark pairs.</p></div></div>
   </section>
 
@@ -357,6 +297,18 @@
       <textarea id="intent-text" rows="4"></textarea>
       <div class="superBtns"><button type="button" id="intent-btn">Check intent</button></div>
       <div id="intent-body" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <h3>Your shop catalog</h3>
+      <p class="fine">Paste your menu as CSV, one item per line: name, price, aliases separated by |. Imported items parse immediately below. Bad rows are named by line, never guessed. This stays on this device.</p>
+      <label for="catalog-csv">Catalog CSV</label>
+      <textarea id="catalog-csv" rows="4">name,price,aliases
+Ofada rice plate,4000,ofada|ofada rice
+Pepper soup,3000,pepper soup</textarea>
+      <label for="catalog-test">Test transcript</label>
+      <textarea id="catalog-test" rows="2">Please send two ofada rice and one pepper soup to Yaba. My number is 0803 555 0142.</textarea>
+      <div class="superBtns"><button type="button" id="catalog-btn">Import and test catalog</button></div>
+      <div id="catalog-body" aria-live="polite"></div>
     </div>
     <div class="super2Grid">
       <div class="card super2Card">
@@ -389,7 +341,7 @@
       <article class="card proof-card proof-sample">
         <p><span class="chip warn">Demonstration sample or mocked</span></p>
         <ul>
-          <li><strong>The material disagreement benchmark is synthetic.</strong> It uses 32 labelled synthetic transcript pairs, written for this prototype. The weighted score is 78.1 percent and the raw score is 29 of 32, with misses listed on the benchmark page. Neither number is a real world accuracy claim.</li>
+          <li><strong>The material disagreement benchmark is synthetic.</strong> It uses 40 labelled synthetic transcript pairs, written for this prototype. The weighted score is 100 percent and the raw score is 40 of 40 on this synthetic set, after fixing half dozen, negation and delivery instruction. A perfect synthetic score is not a real world claim, and harder real audio will miss. Neither number is a real world accuracy claim.</li>
           <li><strong>Sample notes, the 20 case synthetic eval and demo catalog prices</strong> are demonstration material, not customer orders or a real shop catalog.</li>
           <li><strong>SN64 Chutes and SN75 Hippius are simulated.</strong> Local stand ins do the work shown here, the receipt fingerprint is a local checksum, and there have been 0 live subnet calls.</li>
           <li><strong>The judge answer path simulates a customer reply</strong> for testing. It is not a customer confirmation.</li>
@@ -407,7 +359,7 @@
     </div>
     <div class="card proof-check">
       <h3>Reviewer check</h3>
-      <p>On Home, load the disagreeing example and compare both transcripts. Then open Material benchmark from the menu and check the 32 synthetic pairs, the 78.1 percent weighted score and the listed misses.</p>
+      <p>On Home, load the disagreeing example and compare both transcripts. Then open Material benchmark from the menu and check the 40 synthetic pairs, the weighted score and the per category breakdown.</p>
     </div>
   </section>
 </main>
@@ -415,7 +367,5 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
-<script src="motion.js" defer></script>
-<script src="sleek-3d.js" defer></script><script src="nav-variety.js" data-mech="olas" data-cta="Verify a note" defer></script>
-<script src="audit-fix.js" defer></script></body>
+</body>
 </html>

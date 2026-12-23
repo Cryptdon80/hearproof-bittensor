@@ -1,4 +1,4 @@
-import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, MATERIALITY_RULES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, runMaterialBenchmark, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration, benchmarkSensitivity, weightedScoreFor, buyerIntent, prepList, findDuplicateOrders, ordersCsv, triageQueue, proofChain, verifyProofChain, subnetRoutePlan } from "./core.js";
+import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, MATERIALITY_RULES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, runMaterialBenchmark, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration, benchmarkSensitivity, weightedScoreFor, buyerIntent, prepList, findDuplicateOrders, ordersCsv, triageQueue, proofChain, verifyProofChain, subnetRoutePlan, parseCatalogCsv } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
@@ -957,3 +957,17 @@ if (intakeParam === "agree" || intakeParam === "disagree") {
     catch { $("#chain-msg").textContent = "Copy was blocked by the browser. The chain is on screen to copy by hand."; }
   });
 })();
+
+// Catalog import wiring. Imported catalog is used for the test parse
+// only in this card, so a bad import can never break sample tickets.
+const catalogBtn = document.querySelector("#catalog-btn");
+if (catalogBtn) catalogBtn.addEventListener("click", () => {
+  const { catalog, errors } = parseCatalogCsv(document.querySelector("#catalog-csv").value);
+  const order = parseOrder(document.querySelector("#catalog-test").value, catalog.length ? catalog : undefined);
+  document.querySelector("#catalog-body").innerHTML =
+    `<p><b>${catalog.length} items imported</b>${errors.length ? `, ${errors.length} bad row${errors.length === 1 ? "" : "s"}: ` + errors.map((e) => `line ${e.line} ${esc(e.reason)}`).join("; ") : ", no bad rows"}.</p>`
+    + (order.items.length
+      ? order.items.map((i) => `<div class="super2Row"><span>${i.qty} x ${esc(i.name)}</span><span>${naira(i.lineTotal)}</span></div>`).join("")
+        + `<p>Subtotal <b>${naira(order.subtotal)}</b>. Evidence: ${order.items.map((i) => esc(i.evidence)).join(" | ")}</p>`
+      : `<p>No imported item matched that transcript. HearProof holds instead of substituting.</p>`);
+});
