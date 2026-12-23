@@ -31,3 +31,4 @@ Disagreement is now actionable instead of a dead end. The judge can edit the cla
 ## 2026-12-23 clean list menu
 
 Menu rebuilt SeeSaw style: search pill plus New ticket and voice action buttons on top, then a clean list with a modern icon tile left, one word per row and a chevron, hairline dividers, no footer copy and no subtitles. Search filters rows live, Enter opens the first match, Escape clears then closes, and the current page word is highlighted. Judge edit path untouched and rechecked in the live DOM. Tests 24 of 24. Fresh 390px menu screenshots in dark and light.
+- 2026-12-23 menu words only, icons removed, small arrows.

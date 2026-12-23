@@ -317,7 +317,7 @@ test("UI wires the editable judge path and ceilings with no em dash", () => {
   for (const source of [css, html, app]) assert.ok(!source.includes("\u2014"));
 });
 
-test("menu is a clean list: search and actions on top, icon left, word only, no copy", () => {
+test("menu words only: search and actions on top, no icons, small arrows", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const menu = html.slice(html.indexOf('id="menu-panel"'), html.indexOf("<main>"));
@@ -330,7 +330,7 @@ test("menu is a clean list: search and actions on top, icon left, word only, no 
   for (const word of ["Home", "Ticket", "Verify", "Receipt", "Mechanism lab", "Synthetic eval"]) {
     assert.match(menu, new RegExp(`<span class="menu-word">${word}</span>`));
   }
-  assert.equal((menu.match(/class="menu-icon /g) || []).length, 6);
+  assert.equal((menu.match(/class="menu-icon /g) || []).length, 0, "menu icons removed, words only");
   assert.ok(!/<small|<p class="(?!menu-empty)/.test(menu), "rows carry no subtitle copy");
   assert.match(app, /filterMenu/);
   assert.match(app, /judge-reverify/, "judge edit path stays wired");
