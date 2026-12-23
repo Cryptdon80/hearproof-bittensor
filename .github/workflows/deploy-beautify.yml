@@ -1,0 +1,26 @@
+name: Deploy beautify
+on:
+  push:
+    paths: [hearproof-beautify.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract beautify zip to site root
+        run: |
+          mkdir -p /tmp/bk && cp -r .github /tmp/bk/ 2>/dev/null || true
+          unzip -o hearproof-beautify.zip
+          if [ -d hearproof-beautify ] && [ -f hearproof-beautify/index.html ]; then cp -r hearproof-beautify/. .; rm -rf hearproof-beautify; fi
+          rm -rf .github && cp -r /tmp/bk/.github . 2>/dev/null || true
+          rm -f hearproof-beautify.zip
+      - name: Commit extracted site
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git diff --cached --quiet || git commit -m "Deploy HearProof beautify zip to site root"
+          git push
