@@ -1,0 +1,28 @@
+name: Deploy original
+on:
+  push:
+    paths: ["hearproof-original-orange-cream.zip"]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract exact zip to site root
+        run: |
+          set -e
+          z="hearproof-original-orange-cream.zip"
+          cp -r .github /tmp/gh
+          rm -rf /tmp/x && mkdir /tmp/x && unzip -q "$z" -d /tmp/x
+          idx=$(find /tmp/x -name index.html | head -1)
+          test -n "$idx"
+          src=$(dirname "$idx")
+          cp -a "$src"/. .
+          rm -rf .github && cp -r /tmp/gh .github
+          rm -f "$z"
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -m "Deploy original orange-cream site" || exit 0
+          git push
