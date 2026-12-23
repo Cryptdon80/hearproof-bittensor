@@ -21,11 +21,20 @@ function show(view) {
     if (b.dataset.goto === view) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
+  document.querySelectorAll(".quick-actions .qa").forEach((b) => {
+    const on = b.dataset.goto ? b.dataset.goto === view : view === "home";
+    b.classList.toggle("is-active", on);
+    if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+  });
   closeMenu();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); show(b.dataset.goto); }));
 document.querySelectorAll("[data-scroll]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".quick-actions .qa").forEach((q) => {
+    q.classList.toggle("is-active", q === b);
+    if (q === b) q.setAttribute("aria-current", "true"); else q.removeAttribute("aria-current");
+  });
   document.getElementById(b.dataset.scroll)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }));
 

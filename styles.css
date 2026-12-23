@@ -577,3 +577,56 @@ input[type=range]{width:100%;accent-color:var(--sky);height:32px}
 :root[data-theme="light"] #waveform{background:rgba(120,72,20,.08)}
 :root[data-theme="light"] .intake-error{color:#8c2b12}
 :root[data-theme="light"] .roadmap ol{color:#2c3a57}
+
+/* quick-actions-beautify: fintech gradient glass tiles, motion, active state */
+.quick-actions{gap:10px;margin-top:22px}
+.quick-actions .qa{position:relative;overflow:hidden;gap:3px;padding:16px 4px 13px;border-radius:22px;
+  border:1px solid var(--line2);color:var(--ink);cursor:pointer;
+  background:linear-gradient(165deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 55%),linear-gradient(165deg,var(--card2),var(--card));
+  backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 30px rgba(0,0,0,.22);
+  transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .22s ease,border-color .22s ease;
+  animation:qaRise .55s cubic-bezier(.22,1,.36,1) both}
+.quick-actions .qa:nth-child(2){animation-delay:.07s}
+.quick-actions .qa:nth-child(3){animation-delay:.14s}
+.quick-actions .qa:nth-child(4){animation-delay:.21s}
+@keyframes qaRise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.quick-actions .qa::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(90px 60px at 50% -10%,var(--qa-glow),transparent 70%)}
+.quick-actions .qa::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;pointer-events:none;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent);
+  transform:skewX(-18deg);transition:left .55s ease}
+.quick-actions .qa:hover::after,.quick-actions .qa:focus-visible::after{left:130%}
+.quick-actions .qa:hover,.quick-actions .qa:focus-visible{transform:translateY(-4px);
+  border-color:var(--qa2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 18px 36px var(--qa-glow)}
+.quick-actions .qa:active{transform:translateY(-1px) scale(.96)}
+.qa-amber{--qa1:#ffb020;--qa2:#ff7a18;--qa-glow:rgba(255,140,26,.38)}
+.qa-teal{--qa1:#2de6c8;--qa2:#0aa88f;--qa-glow:rgba(10,200,170,.34)}
+.qa-violet{--qa1:#a78bfa;--qa2:#6d5df0;--qa-glow:rgba(130,105,250,.36)}
+.qa-rose{--qa1:#ff8fab;--qa2:#f04e7a;--qa-glow:rgba(240,78,122,.34)}
+.quick-actions .qa-icon{width:52px;height:52px;border-radius:17px;color:#fff;border:0;
+  background:linear-gradient(150deg,var(--qa1),var(--qa2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.14),0 10px 22px var(--qa-glow);
+  transition:transform .25s cubic-bezier(.34,1.8,.64,1)}
+.quick-actions .qa:hover .qa-icon,.quick-actions .qa:focus-visible .qa-icon{transform:translateY(-2px) rotate(-5deg) scale(1.07)}
+.quick-actions .qa-icon svg{width:25px;height:25px;stroke-width:2.1}
+.qa-label{font-size:13.5px;font-weight:800;letter-spacing:-.01em;line-height:1.15;margin-top:7px}
+.qa-sub{font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.02em;line-height:1.1}
+.quick-actions .qa.is-active{border-color:var(--qa2);
+  background:linear-gradient(165deg,var(--qa1),var(--qa2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 16px 34px var(--qa-glow)}
+.quick-actions .qa.is-active .qa-label{color:#fff}
+.quick-actions .qa.is-active .qa-sub{color:rgba(255,255,255,.85)}
+.quick-actions .qa.is-active .qa-icon{background:rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 18px rgba(0,0,0,.18)}
+.quick-actions .qa.is-active::before{background:radial-gradient(90px 60px at 50% -10%,rgba(255,255,255,.5),transparent 70%)}
+:root[data-theme="light"] .quick-actions .qa{
+  background:linear-gradient(165deg,rgba(255,255,255,.85),rgba(255,255,255,.45) 55%),linear-gradient(165deg,#fff8ec,#fdf1de);
+  border-color:rgba(180,120,40,.18);box-shadow:inset 0 1px 0 #fff,0 14px 30px rgba(160,100,20,.14)}
+:root[data-theme="light"] .quick-actions .qa.is-active{background:linear-gradient(165deg,var(--qa1),var(--qa2))}
+@media(max-width:380px){.qa-label{font-size:12.5px}.qa-sub{display:none}.quick-actions .qa{padding:13px 2px 11px}}
+
+:root[data-theme="light"] .quick-actions .qa-icon{background:linear-gradient(150deg,var(--qa1),var(--qa2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.14),0 10px 22px var(--qa-glow)}
+:root[data-theme="light"] .quick-actions .qa.is-active .qa-icon{background:rgba(255,255,255,.24)}
+.quick-actions .qa-label,.quick-actions .qa-sub{text-align:center;white-space:nowrap}

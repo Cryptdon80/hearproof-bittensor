@@ -116,22 +116,22 @@
       </div>
     </div>
 
-    <div class="quick-actions" aria-label="Quick actions">
-      <button type="button" data-scroll="voice-intake">
+    <div class="quick-actions" id="quick-actions" aria-label="Quick actions">
+      <button type="button" class="qa qa-amber is-active" data-scroll="voice-intake" aria-current="true">
         <span class="qa-icon"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>
-        <span>New ticket</span>
+        <span class="qa-label">New ticket</span><small class="qa-sub">voice note</small>
       </button>
-      <button type="button" data-goto="ticket">
+      <button type="button" class="qa qa-teal" data-goto="ticket">
         <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg></span>
-        <span>Ticket</span>
+        <span class="qa-label">Ticket</span><small class="qa-sub">order ready</small>
       </button>
-      <button type="button" data-goto="verify">
+      <button type="button" class="qa qa-violet" data-goto="verify">
         <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span>
-        <span>Verify</span>
+        <span class="qa-label">Verify</span><small class="qa-sub">two passes</small>
       </button>
-      <button type="button" data-goto="receipt">
+      <button type="button" class="qa qa-rose" data-goto="receipt">
         <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg></span>
-        <span>Receipt</span>
+        <span class="qa-label">Receipt</span><small class="qa-sub">proof kept</small>
       </button>
     </div>
 
