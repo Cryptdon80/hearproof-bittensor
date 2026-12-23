@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-sleek="voice">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,7 +8,8 @@
 <script>(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=q||localStorage.getItem("hearproof-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0f1e'/%3E%3Cpath d='M9 16h2l2-6 3 12 3-8 1.5 2H23' stroke='%237dd3fc' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-</head>
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#f5c451}</style></head>
 <body>
 <header class="topbar">
   <a class="brand" href="#home" data-goto="home" aria-label="HearProof home">
@@ -395,5 +396,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
-</body>
+<script src="motion.js" defer></script>
+<script src="sleek-3d.js" defer></script></body>
 </html>

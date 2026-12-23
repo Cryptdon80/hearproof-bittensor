@@ -1363,3 +1363,73 @@ export function ordersCsv(entries) {
   });
   return rows.map((r) => r.map(cell).join(",")).join("\n") + "\n";
 }
+
+// Super cycle 2: kitchen triage, proof chain, multi subnet route plan.
+// All local and deterministic. Subnet steps stay simulated, 0 live calls.
+export function triageQueue(entries) {
+  const rows = (Array.isArray(entries) ? entries : []).map((entry, index) => {
+    const order = entryOrder(entry);
+    const status = entry.status || entry.verdict || "ready";
+    const held = !(status === "ready" || status === "verified");
+    const reasons = [];
+    let urgency = 0;
+    if (held) { urgency += 40; reasons.push("held, needs one answer before prep"); }
+    if (order.time) { urgency += 25; reasons.push("time promised: " + order.time); }
+    if (!order.phone) { urgency += 15; reasons.push("no phone, cannot confirm or dispatch"); }
+    if (!order.location) { urgency += 15; reasons.push("no delivery place"); }
+    if (order.asksDeliveryFee) { urgency += 10; reasons.push("asked the delivery fee"); }
+    const value = Number(order.subtotal) || 0;
+    urgency += Math.min(15, Math.round(value / 2000));
+    if (value >= 10000) reasons.push("large ticket at " + value + " naira");
+    if (!reasons.length) reasons.push("ready, no blocker found");
+    return { index, from: entry.from || order.phone || "unknown", status, held,
+      items: (order.items || []).map((i) => i.qty + " x " + i.name), subtotal: value,
+      time: order.time || null, urgency: Math.min(100, urgency), reasons,
+      nextAction: held ? "Ask the clarifying question first. Do not prep a guess."
+        : !order.phone || !order.location ? "Collect the missing contact detail, then prep."
+        : "Prep in queue order and confirm the time." };
+  }).sort((a, b) => b.urgency - a.urgency || b.subtotal - a.subtotal || a.index - b.index);
+  return { rows, held: rows.filter((r) => r.held).length,
+    ready: rows.filter((r) => !r.held).length,
+    totalValue: rows.reduce((s, r) => s + r.subtotal, 0),
+    note: "Queue order is a local rule: held first, then promised time, missing contact, then ticket size. It never dispatches anything." };
+}
+export function proofChain(entries) {
+  let prev = "genesis";
+  const links = (Array.isArray(entries) ? entries : []).map((entry, index) => {
+    const order = entryOrder(entry);
+    const body = [entry.from || "", entry.status || entry.verdict || "ready",
+      (order.items || []).map((i) => i.id + "x" + i.qty + "@" + i.unitPrice).join(","),
+      order.subtotal || 0, order.phone || "", order.location || "", order.time || ""].join("|");
+    const hash = fingerprint(prev + "|" + body);
+    const link = { index, from: entry.from || "unknown", prev, hash, body };
+    prev = hash;
+    return link;
+  });
+  return { links, head: prev, count: links.length,
+    note: "Local checksum chain. Change any earlier ticket and every later hash moves. It is not a blockchain record and no subnet was called." };
+}
+export function verifyProofChain(chain) {
+  const links = chain && Array.isArray(chain.links) ? chain.links : [];
+  let prev = "genesis";
+  for (const link of links) {
+    if (link.prev !== prev) return { ok: false, at: link.index, reason: "Previous hash does not match the link before it." };
+    if (fingerprint(prev + "|" + link.body) !== link.hash) return { ok: false, at: link.index, reason: "Ticket body changed after the chain was built." };
+    prev = link.hash;
+  }
+  if (chain && chain.head !== prev) return { ok: false, at: links.length, reason: "Chain head does not match the last link." };
+  return { ok: true, count: links.length, head: prev };
+}
+export function subnetRoutePlan({ seconds = 18, items = 2, disagreement = false } = {}) {
+  const secs = Math.max(1, Math.min(600, Number(seconds) || 18));
+  const steps = [
+    { step: "Transcribe", route: "Speech subnet route (simulated SN64 stand in)", why: "Two independent readings of the same note", estSeconds: Math.round(secs * 0.4) + 2 },
+    { step: "Cross check", route: "Local materiality rules, no subnet", why: "Formatting differences pass, material differences ask", estSeconds: 1 },
+    { step: "Price check", route: "Shop catalog on this device", why: "Quoted prices are checked against the catalog, never trusted", estSeconds: 1 },
+    { step: "Store proof", route: "Storage subnet route (simulated SN75 stand in)", why: "Ticket and evidence kept with the proof chain head", estSeconds: 2 }
+  ];
+  if (disagreement) steps.splice(2, 0, { step: "Ask once", route: "Human approved reply draft", why: "One question naming both values, nothing guessed", estSeconds: 0 });
+  return { steps, itemCount: Math.max(0, Number(items) || 0),
+    estSeconds: steps.reduce((s, x) => s + x.estSeconds, 0), liveCalls: 0,
+    note: "Route plan only. Every subnet step is simulated in this build, with 0 live subnet calls. Times are planning estimates, not measured latency." };
+}
