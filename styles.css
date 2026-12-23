@@ -642,3 +642,13 @@ input[type=range]{width:100%;accent-color:var(--sky);height:32px}
 .bench-miss-row td{background:rgba(255,176,32,.06)}
 :root[data-theme="light"] .bench-metric{background:rgba(120,72,20,.03)}
 :root[data-theme="light"] .bench-miss-row td{background:rgba(255,176,32,.10)}
+
+/* Benchmark weighting: formula, confusion tiles, per category rows. */
+.bench-formula{border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.6;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bench-confusion{margin-bottom:4px}
+.bench-cat{display:grid;grid-template-columns:110px 1fr;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.5}
+.bench-cat:last-child{border-bottom:0;padding-bottom:2px}
+.bench-cat strong{text-transform:capitalize}
+.bench-cat span{color:var(--muted);overflow-wrap:anywhere}
+.bench-cat span:first-of-type{color:inherit;font-weight:700}
+@media(max-width:560px){.bench-cat{grid-template-columns:1fr}}

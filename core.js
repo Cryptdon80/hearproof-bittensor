@@ -1099,6 +1099,18 @@ export function runEval(cases = EVAL_CASES) {
 // say so, and the runner lists them as misses instead of hiding them.
 export const MATERIAL_BENCHMARK_LABEL = "Synthetic labelled benchmark, written for this prototype. Not customer data and not a real world accuracy claim.";
 
+// Cost weighting. Plain handled-as-labelled accuracy charges a
+// material miss (a false ticket risk: a wrong order can be
+// dispatched) the same as an immaterial false ask (one extra
+// question), so easy formatting pairs can flatter the headline.
+// The weighted score charges a material miss five penalty points
+// and an immaterial false ask one, against the number of pairs.
+// Five to one is a stated judgement for this prototype, not a
+// measured cost, and the raw counts stay beside it so anyone can
+// recompute with their own weights.
+export const MATERIAL_BENCHMARK_WEIGHTS = { materialMiss: 5, immaterialFalseAsk: 1 };
+export const MATERIAL_BENCHMARK_FORMULA = "Weighted score = max(0, 100 x (1 - (5 x material misses + 1 x immaterial false asks) / total pairs))";
+
 export const MATERIAL_BENCHMARK_CASES = [
   // Material: must ask, never ticket.
   { id: "mat-01", kind: "material", field: "qty", note: "Quantity differs, two against three jollof rice.", a: "My name is Amara Okafor. Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142.", b: "My name is Amara Okafor. Please send three jollof rice to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142." },
@@ -1144,6 +1156,7 @@ export const MATERIAL_BENCHMARK_CASES = [
 // ask is an immaterial case that asks anyway. Every miss is returned
 // with its transcripts and note.
 export function runMaterialBenchmark(cases = MATERIAL_BENCHMARK_CASES) {
+  const weights = MATERIAL_BENCHMARK_WEIGHTS;
   const results = cases.map((c) => {
     const result = compareTranscripts(c.a, c.b);
     const materialDiffs = result.diffs.filter((d) => d.materiality === "material");
@@ -1152,12 +1165,18 @@ export function runMaterialBenchmark(cases = MATERIAL_BENCHMARK_CASES) {
       && materialDiffs.some((d) => d.field === c.field);
     const verifiedCorrectly = c.kind === "immaterial" && result.status === "verified";
     const falseAsk = c.kind === "immaterial" && result.status === "needs_clarification";
+    const pass = c.kind === "material" ? caught : verifiedCorrectly;
+    const outcome = c.kind === "material"
+      ? (caught ? "material caught" : "material missed")
+      : (verifiedCorrectly ? "immaterial passed" : "immaterial false ask");
+    const penaltyPoints = pass ? 0
+      : c.kind === "material" ? weights.materialMiss : weights.immaterialFalseAsk;
     return {
       id: c.id, kind: c.kind, field: c.field, note: c.note,
       transcriptA: c.a, transcriptB: c.b,
       expected: c.kind === "material" ? "ask, no ticket" : "verified, no false ask",
       gotStatus: result.status,
-      pass: c.kind === "material" ? caught : verifiedCorrectly,
+      pass, outcome, penaltyPoints,
       caught, verifiedCorrectly, falseAsk,
       diffFields: result.diffs.map((d) => d.field),
       immaterialFields: result.immaterial.map((d) => d.field),
@@ -1167,18 +1186,59 @@ export function runMaterialBenchmark(cases = MATERIAL_BENCHMARK_CASES) {
   const materialCases = results.filter((r) => r.kind === "material");
   const immaterialCases = results.filter((r) => r.kind === "immaterial");
   const materialCaught = materialCases.filter((r) => r.caught).length;
+  const materialMissed = materialCases.length - materialCaught;
   const falseAsks = immaterialCases.filter((r) => r.falseAsk).length;
   const verifiedCorrectly = immaterialCases.filter((r) => r.verifiedCorrectly).length;
+  const immaterialPassed = verifiedCorrectly;
+  // An immaterial pair that does not verify is charged as a false
+  // ask even if it holds instead of asking, so the confusion counts
+  // always reconcile with the totals.
+  const immaterialErrors = immaterialCases.length - immaterialPassed;
   const correct = results.filter((r) => r.pass).length;
+  const penaltyPoints = weights.materialMiss * materialMissed
+    + weights.immaterialFalseAsk * immaterialErrors;
   const pct = (n, total) => (total ? Number(((n / total) * 100).toFixed(1)) : 0);
+  const weightedScore = results.length
+    ? Number(Math.max(0, 100 * (1 - penaltyPoints / results.length)).toFixed(1))
+    : 0;
+  const byField = new Map();
+  for (const r of results) {
+    if (!byField.has(r.field)) {
+      byField.set(r.field, {
+        field: r.field, total: 0, correct: 0, penaltyPoints: 0, misses: [],
+        materialTotal: 0, materialCaught: 0, materialMissed: 0,
+        immaterialTotal: 0, immaterialPassed: 0, immaterialFalseAsks: 0,
+      });
+    }
+    const row = byField.get(r.field);
+    row.total += 1;
+    row.correct += r.pass ? 1 : 0;
+    row.penaltyPoints += r.penaltyPoints;
+    if (!r.pass) row.misses.push(r.id);
+    if (r.kind === "material") {
+      row.materialTotal += 1;
+      row.materialCaught += r.caught ? 1 : 0;
+      row.materialMissed += r.caught ? 0 : 1;
+    } else {
+      row.immaterialTotal += 1;
+      row.immaterialPassed += r.verifiedCorrectly ? 1 : 0;
+      row.immaterialFalseAsks += r.verifiedCorrectly ? 0 : 1;
+    }
+  }
   return {
     synthetic: true, label: MATERIAL_BENCHMARK_LABEL,
     total: results.length, correct, accuracy: pct(correct, results.length),
-    materialTotal: materialCases.length, materialCaught,
+    rawScore: pct(correct, results.length),
+    weights: { ...weights }, formula: MATERIAL_BENCHMARK_FORMULA,
+    penaltyPoints, weightedScore,
+    materialTotal: materialCases.length, materialCaught, materialMissed,
     materialCaughtPct: pct(materialCaught, materialCases.length),
-    immaterialTotal: immaterialCases.length, falseAsks,
+    immaterialTotal: immaterialCases.length, falseAsks, immaterialErrors,
     falseAskPct: pct(falseAsks, immaterialCases.length),
-    verifiedCorrectly, verifiedCorrectlyPct: pct(verifiedCorrectly, immaterialCases.length),
+    verifiedCorrectly, immaterialPassed,
+    verifiedCorrectlyPct: pct(verifiedCorrectly, immaterialCases.length),
+    confusion: { materialCaught, materialMissed, immaterialPassed, immaterialFalseAsks: immaterialErrors },
+    byField: [...byField.values()],
     misses: results.filter((r) => !r.pass).map((r) => r.id),
     results,
   };

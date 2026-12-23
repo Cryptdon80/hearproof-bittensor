@@ -777,21 +777,31 @@ function renderBenchmark() {
       <td><span class="chip ${r.pass ? "" : "warn"}">${r.pass ? "Pass" : "Miss"}</span></td>
     </tr>`).join("");
   const misses = result.results.filter((r) => !r.pass).map((r) => `<div class="eval-case">
-      <div class="eval-case-head"><strong>${esc(r.id)} · ${esc(r.kind)} · ${esc(r.field)}</strong><span class="chip warn">Miss</span></div>
+      <div class="eval-case-head"><strong>${esc(r.id)} · ${esc(r.kind)} · ${esc(r.field)}</strong><span class="chip warn">Miss, ${r.penaltyPoints} penalty ${r.penaltyPoints === 1 ? "point" : "points"}</span></div>
       <p class="evidence">Listener 1: “${esc(r.transcriptA)}”</p>
       <p class="evidence">Listener 2: “${esc(r.transcriptB)}”</p>
       <p class="fine">Expected ${esc(r.expected)}. Got ${esc(statusText(r).toLowerCase())}. ${esc(r.note)}</p>
       ${r.clarifyingQuestion ? `<p class="question">${esc(r.clarifyingQuestion)}</p>` : ""}
     </div>`).join("");
+  const categoryRows = result.byField.map((row) => `<div class="bench-cat">
+      <strong>${esc(row.field)}</strong>
+      <span>${row.total} ${row.total === 1 ? "pair" : "pairs"}, ${row.correct} handled as labelled</span>
+      <span>Material ${row.materialCaught} caught, ${row.materialMissed} missed of ${row.materialTotal}</span>
+      <span>Immaterial ${row.immaterialPassed} passed, ${row.immaterialFalseAsks} false ask of ${row.immaterialTotal}</span>
+      <span>Penalty ${row.penaltyPoints}${row.misses.length ? `, misses ${esc(row.misses.join(", "))}` : ""}</span>
+    </div>`).join("");
   $("#benchmark-body").innerHTML = `
     <div class="card eval-summary">
       <span class="chip warn">Synthetic pairs, labelled by hand</span>
-      <div class="eval-score"><strong>${result.accuracy}%</strong><span>${result.correct} of ${result.total} pairs handled as labelled</span></div>
+      <div class="eval-score"><strong>${result.weightedScore}%</strong><span>weighted score, raw ${result.rawScore}% (${result.correct} of ${result.total} pairs handled as labelled)</span></div>
       <p>${esc(result.label)} Material pairs must ask and never ticket. Immaterial pairs are the same meaning written differently and must verify with no false ask. A material pair counts as caught only when the labelled field is what asks.</p>
-      <div class="bench-metrics">
-        ${metric("Material caught", `${result.materialCaughtPct}%`, `${result.materialCaught} of ${result.materialTotal} material pairs asked, no ticket`, result.materialCaughtPct)}
-        ${metric("False asks on immaterial", `${result.falseAskPct}%`, `${result.falseAsks} of ${result.immaterialTotal} immaterial pairs asked anyway`, result.falseAskPct)}
-        ${metric("Verified correctly", `${result.verifiedCorrectlyPct}%`, `${result.verifiedCorrectly} of ${result.immaterialTotal} immaterial pairs verified`, result.verifiedCorrectlyPct)}
+      <p>Plain accuracy charges a material miss the same as a formatting false ask, so easy immaterial pairs can flatter it. The weighted score charges a material miss, a false ticket risk, ${result.weights.materialMiss} penalty points and an immaterial false ask, one extra question, ${result.weights.immaterialFalseAsk} point. Five to one is a stated judgement for this prototype, not a measured cost, and the raw counts stay here so anyone can recompute with their own weights. Neither number is a real world accuracy claim.</p>
+      <p class="bench-formula">${esc(result.formula)}<br>Here: max(0, 100 x (1 - (${result.weights.materialMiss} x ${result.materialMissed} + ${result.weights.immaterialFalseAsk} x ${result.confusion.immaterialFalseAsks}) / ${result.total})) = ${result.weightedScore}%. Penalty points: ${result.penaltyPoints}.</p>
+      <div class="bench-metrics bench-confusion">
+        ${metric("Material caught", result.confusion.materialCaught, `of ${result.materialTotal} material pairs asked, no ticket, ${result.materialCaughtPct}%`, result.materialCaughtPct)}
+        ${metric("Material missed", result.confusion.materialMissed, `of ${result.materialTotal} material pairs, false ticket risk, ${result.weights.materialMiss} points each`, result.materialTotal ? (result.materialMissed / result.materialTotal) * 100 : 0)}
+        ${metric("Immaterial passed", result.confusion.immaterialPassed, `of ${result.immaterialTotal} immaterial pairs verified, ${result.verifiedCorrectlyPct}%`, result.verifiedCorrectlyPct)}
+        ${metric("Immaterial false asks", result.confusion.immaterialFalseAsks, `of ${result.immaterialTotal} immaterial pairs asked anyway, ${result.falseAskPct}%, ${result.weights.immaterialFalseAsk} point each`, result.falseAskPct)}
       </div>
       <p class="fine">Misses: ${result.misses.length ? esc(result.misses.join(", ")) : "none"}. They stay listed below with both transcripts. Real customer audio, Pidgin and other languages are not covered by this synthetic set, and a delivery instruction field is not extracted yet.</p>
     </div>
@@ -802,6 +812,10 @@ function renderBenchmark() {
         <thead><tr><th scope="col">Field</th><th scope="col">Material, must ask</th><th scope="col">Immaterial, must not block</th></tr></thead>
         <tbody>${rules}</tbody>
       </table></div>
+    </div>
+    <div class="card" id="benchmark-categories"><h3>Per category breakdown</h3>
+      <p class="fine">Every field, with material and immaterial counts and the penalty points charged. The rows add up to ${result.total} pairs, ${result.correct} handled as labelled and ${result.penaltyPoints} penalty points.</p>
+      ${categoryRows}
     </div>
     <div class="card"><h3>Misses, listed honestly (${result.misses.length})</h3>${misses || "<p>No misses on this synthetic set.</p>"}</div>
     <div class="card">
