@@ -39,6 +39,7 @@
     <button class="menu-row" type="button" data-goto="receipt" data-search="receipt proof fingerprint"><span class="menu-word">Receipt</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="menu-row" type="button" data-goto="lab" data-search="mechanism lab miners scoring"><span class="menu-word">Mechanism lab</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="menu-row" type="button" data-goto="eval" data-search="synthetic eval score cases"><span class="menu-word">Synthetic eval</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="super" data-search="sensitivity prep list buyer intent duplicate orders csv"><span class="menu-word">Prep and sensitivity</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="menu-row" type="button" data-goto="benchmark" data-search="material disagreement benchmark ask immaterial"><span class="menu-word">Material benchmark</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </nav>
   <p class="menu-empty" id="menu-empty" hidden>No matches</p>
@@ -320,6 +321,36 @@
   <section class="view" id="view-benchmark" aria-label="Material disagreement benchmark">
     <div class="section-head top"><h2>Material disagreement benchmark</h2><p>When must two readings ask, and when is a difference only formatting? 32 labelled transcript pairs, run live through the same comparison as the ticket.</p></div>
     <div id="benchmark-body"><div class="card"><p>Running the benchmark pairs.</p></div></div>
+  </section>
+
+  <section class="view" id="view-super" aria-label="Prep and sensitivity">
+    <div class="section-head top"><h2>Prep and sensitivity</h2><p>What the shop does next, and how hard the benchmark score leans on its weights.</p></div>
+    <figure class="superWide"><img src="assets/shop-counter.jpg" alt="Customer paying at a shop counter" loading="lazy"><figcaption>Real shop counter photo. Sample notes below, subnets simulated.</figcaption></figure>
+    <div class="card">
+      <h3>Benchmark sensitivity</h3>
+      <p class="fine">The weighted score charges a material miss five points and a false ask one. That five is a judgement, so here is the same synthetic benchmark at other weights. Move the slider and watch only the price on a miss change. The misses themselves do not move.</p>
+      <label>Material miss weight <output id="sens-weight-out"></output>
+        <input type="range" id="sens-weight" min="1" max="10" step="1" value="5"></label>
+      <div id="sensitivity-body" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <h3>Daily prep list from the sample notes</h3>
+      <p class="fine">The three sample notes on Home, parsed and added up. Held orders stay labelled. In the live shop this list would come from verified tickets, and a person would still approve dispatch.</p>
+      <div id="prep-body" aria-live="polite"></div>
+      <div class="superBtns">
+        <button type="button" id="orders-csv-btn">Download orders CSV</button>
+        <button type="button" id="prep-copy-btn">Copy prep list</button>
+      </div>
+      <p class="fine" id="super-msg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h3>Buyer intent check</h3>
+      <p class="fine">Paste a customer transcript and see who to answer first, what they are really asking, and what is missing before dispatch. Rule based and local. No subnet call and no customer is messaged.</p>
+      <label for="intent-text">Customer transcript</label>
+      <textarea id="intent-text" rows="4"></textarea>
+      <div class="superBtns"><button type="button" id="intent-btn">Check intent</button></div>
+      <div id="intent-body" aria-live="polite"></div>
+    </div>
   </section>
 </main>
 

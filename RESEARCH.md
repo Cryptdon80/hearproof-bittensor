@@ -63,3 +63,8 @@ Source: TAO Daily on the Bittensor Subnet Ideathon, https://taodaily.io/bittenso
 - Demo video and public GitHub repo are required and not done yet.
 - Community prizes are decided by community voting, so a short public post near the deadline helps.
 - Recheck the Judging page weights and checkpoint requirements on HackQuest. Secondary listings mention proposal and prototype checkpoints in December. If checkpoints were mandatory, late entry may need organizer confirmation.
+
+## Super upgrade research, 2026-12-23
+- Sources: https://dev.to/laiba_ashfaq_4b3f4b363ad4/voice-order-taker-3j47 , https://abrege.app/en/solution/whatsapp-business-voice-note-transcription , https://3650hq.com/ , https://zella.com.ng/
+- Voice order tools that shops keep using turn notes into an editable order sheet, a CSV and a daily prep list, flag ready buyers, and pull quantities, prices, dates and addresses out of long notes.
+- Gap HearProof takes: verified tickets first, then prep list, intent flags, duplicate warning and sensitivity maths, with simulated subnets labelled and a person approving every send.

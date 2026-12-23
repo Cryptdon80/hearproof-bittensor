@@ -1,4 +1,4 @@
-import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, MATERIALITY_RULES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, runMaterialBenchmark, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration } from "./core.js";
+import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, MATERIALITY_RULES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, runMaterialBenchmark, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration, benchmarkSensitivity, weightedScoreFor, buyerIntent, prepList, findDuplicateOrders, ordersCsv } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
@@ -868,3 +868,66 @@ if (intakeParam === "agree" || intakeParam === "disagree") {
 } else if (params.get("focus") === "voice") {
   setTimeout(() => $("#voice-intake").scrollIntoView({ block: "start" }), 60);
 }
+
+// Super upgrade wiring: sensitivity, prep list, buyer intent, CSV.
+(function () {
+  const sens = benchmarkSensitivity();
+  function renderSensitivity() {
+    const w = Number($("#sens-weight").value);
+    $("#sens-weight-out").textContent = w + " to 1";
+    const score = weightedScoreFor(sens.materialMissed, sens.falseAsks, sens.total, w, 1);
+    const rows = sens.rows.map((r) => `<tr${r.materialWeight === w ? ' class="bench-miss-row"' : ""}>
+      <td>${r.materialWeight} to 1${r.isStatedWeight ? " (stated)" : ""}</td><td>${r.penaltyPoints}</td><td>${r.weightedScore}%</td></tr>`).join("");
+    $("#sensitivity-body").innerHTML = `
+      <div class="eval-score"><strong>${score}%</strong><span>weighted score at ${w} to 1, stated score ${sens.statedScore}% at 5 to 1</span></div>
+      <p>${esc(sens.verdict)}</p>
+      <div class="real-table-wrap"><table class="real-table bench-table">
+        <thead><tr><th scope="col">Material miss weight</th><th scope="col">Penalty points</th><th scope="col">Weighted score</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      <p class="fine">Penalty share by field at stated weights: ${sens.fieldShare.length
+        ? sens.fieldShare.map((f) => esc(f.field) + " " + f.sharePct + "% (" + esc(f.misses.join(", ")) + ")").join(", ")
+        : "no misses"}. Synthetic pairs only, subnets simulated.</p>`;
+  }
+  $("#sens-weight").addEventListener("input", renderSensitivity);
+  renderSensitivity();
+
+  const sampleEntries = SAMPLES.map((s) => {
+    const order = parseOrder(s.transcript);
+    const verdict = verifyOrder(order, secondPassParse(s.transcript));
+    return { from: s.from, order, status: verdict.verdict === "ready" ? "ready" : "held" };
+  });
+  const prep = prepList(sampleEntries);
+  const duplicates = findDuplicateOrders([...sampleEntries, sampleEntries[0]]);
+  $("#prep-body").innerHTML = `
+    <p><strong>${prep.orders} sample orders</strong>, ${prep.ready} ready, ${prep.held} held, ${naira(prep.totalValue)} in ticket value.</p>
+    ${prep.items.map((i) => `<p><b>${i.qty} x ${esc(i.name)}</b> across ${i.orders} order${i.orders === 1 ? "" : "s"}, ${naira(i.value)}</p>`).join("")}
+    <p class="fine">By time: ${Object.entries(prep.byTime).map(([t, n]) => esc(t) + " (" + n + ")").join(", ")}. ${esc(prep.note)}</p>
+    <p class="fine">Duplicate check, tested by handing the first sample note in twice: ${duplicates.length
+      ? esc(duplicates[0].warning) + " (" + esc(duplicates[0].from) + ")"
+      : "no duplicate found"}. The repeated note is a labelled test, not a real second order.</p>`;
+  $("#orders-csv-btn").addEventListener("click", () => {
+    const blob = new Blob([ordersCsv(sampleEntries)], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "hearproof-sample-orders.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $("#super-msg").textContent = "Sample orders CSV downloaded. Held orders are labelled in the status column.";
+  });
+  $("#prep-copy-btn").addEventListener("click", async () => {
+    const text = "Prep list, sample notes\n" + prep.items.map((i) => i.qty + " x " + i.name).join("\n")
+      + "\n" + prep.ready + " ready, " + prep.held + " held, " + naira(prep.totalValue) + " total.";
+    try { await navigator.clipboard.writeText(text); $("#super-msg").textContent = "Prep list copied."; }
+    catch { $("#super-msg").textContent = "Copy was blocked by the browser. The prep list is on screen to copy by hand."; }
+  });
+
+  $("#intent-text").value = SAMPLES[1].transcript;
+  function renderIntent() {
+    const r = buyerIntent($("#intent-text").value);
+    $("#intent-body").innerHTML = `
+      <div class="eval-score"><strong>${r.score}/100</strong><span>order readiness from the transcript alone</span></div>
+      <p>${esc(r.nextAction)}</p>
+      ${r.flags.map((f) => `<p><span class="chip warn">${esc(f.label)}</span> ${esc(f.action)}</p>`).join("") || "<p>No flags. Still confirm before dispatch.</p>"}
+      <p class="fine">Items heard: ${r.items.length ? esc(r.items.join(", ")) : "none recognised"}, subtotal ${naira(r.subtotal)}. ${esc(r.limit)}</p>`;
+  }
+  $("#intent-btn").addEventListener("click", renderIntent);
+  renderIntent();
+})();

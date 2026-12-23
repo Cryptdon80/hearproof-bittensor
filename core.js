@@ -1250,3 +1250,116 @@ export const ROUTES = [
   { step: "Check", subnet: "Local verifier", role: "Catalog, price, phone and evidence checks in core.js", status: "Real, tested" },
   { step: "Remember", subnet: "SN75 Hippius", role: "Proof receipt stored so a ticket can be audited later", status: "Simulated adapter" },
 ];
+
+// Super upgrade: sensitivity sweep, prep list, buyer intent, duplicate
+// check and order CSV. Local rules only. Subnets stay simulated and
+// no customer is messaged by this page.
+export function weightedScoreFor(materialMissed, falseAsks, total, materialWeight, falseAskWeight) {
+  if (!total) return 0;
+  const penalty = materialWeight * materialMissed + falseAskWeight * falseAsks;
+  return Number(Math.max(0, 100 * (1 - penalty / total)).toFixed(1));
+}
+export function benchmarkSensitivity(cases = MATERIAL_BENCHMARK_CASES) {
+  const base = runMaterialBenchmark(cases);
+  const materialWeights = [1, 2, 3, 5, 8, 10];
+  const rows = materialWeights.map((w) => ({
+    materialWeight: w, falseAskWeight: 1,
+    penaltyPoints: w * base.materialMissed + base.confusion.immaterialFalseAsks,
+    weightedScore: weightedScoreFor(base.materialMissed, base.confusion.immaterialFalseAsks, base.total, w, 1),
+    isStatedWeight: w === MATERIAL_BENCHMARK_WEIGHTS.materialMiss
+  }));
+  const falseAskRows = [0.5, 1, 2, 3].map((w) => ({
+    materialWeight: MATERIAL_BENCHMARK_WEIGHTS.materialMiss, falseAskWeight: w,
+    penaltyPoints: MATERIAL_BENCHMARK_WEIGHTS.materialMiss * base.materialMissed + w * base.confusion.immaterialFalseAsks,
+    weightedScore: weightedScoreFor(base.materialMissed, base.confusion.immaterialFalseAsks, base.total, MATERIAL_BENCHMARK_WEIGHTS.materialMiss, w),
+    isStatedWeight: w === MATERIAL_BENCHMARK_WEIGHTS.immaterialFalseAsk
+  }));
+  const scores = rows.map((r) => r.weightedScore);
+  const fieldShare = base.byField.filter((f) => f.penaltyPoints > 0)
+    .map((f) => ({ field: f.field, penaltyPoints: f.penaltyPoints,
+      sharePct: base.penaltyPoints ? Math.round((f.penaltyPoints / base.penaltyPoints) * 1000) / 10 : 0,
+      misses: f.misses }))
+    .sort((a, b) => b.penaltyPoints - a.penaltyPoints);
+  return { synthetic: true, label: MATERIAL_BENCHMARK_LABEL, total: base.total,
+    materialMissed: base.materialMissed, falseAsks: base.confusion.immaterialFalseAsks,
+    statedScore: base.weightedScore, rows, falseAskRows, fieldShare,
+    scoreRange: { min: Math.min(...scores), max: Math.max(...scores) },
+    verdict: "At the stated 5 to 1 weights the weighted score is " + base.weightedScore
+      + "%. Charge a material miss like a false ask and it reads " + rows[0].weightedScore
+      + "% instead. Charge it ten to one and it reads " + rows[rows.length - 1].weightedScore
+      + "%. The misses do not move, only the price put on them. That is why the raw counts stay beside every score." };
+}
+export function buyerIntent(transcript) {
+  const text = String(transcript || "");
+  const lower = text.toLowerCase();
+  const order = parseOrder(text);
+  const flags = [];
+  const add = (key, label, hit, action) => { if (hit) flags.push({ key, label, action }); };
+  add("ready", "Ready buyer", order.items.length > 0 && /\b(need|want|send|order|buy|please)\b/.test(lower),
+    "Answer this one first. Confirm items, total and delivery in one reply.");
+  add("price", "Price question", /\b(how much|price|cost|last time|changed)\b/.test(lower) || order.priceMentions.length > 0,
+    "Quote the current catalog price plainly. Never honour a stale price from the note.");
+  add("delivery", "Delivery question", /\b(deliver|delivery|dispatch|rider)\b/.test(lower) || order.asksDeliveryFee,
+    "State the delivery fee or ask for the exact area before dispatch.");
+  add("pay", "Pay on delivery", order.payOnDelivery || /\bpay on delivery\b/.test(lower),
+    "Confirm pay on delivery terms before the rider leaves.");
+  add("urgent", "Time pressure", /\b(urgent|now|today|before|asap)\b/.test(lower) || !!order.time,
+    "Check the time against prep and rider reality before promising it.");
+  add("missing", "Missing contact or place", !order.phone || !order.location,
+    "Ask for the missing phone or delivery place. Do not dispatch a guess.");
+  const score = Math.min(100, (order.items.length ? 45 : 0) + (order.phone ? 20 : 0)
+    + (order.location ? 20 : 0) + (order.time ? 10 : 0) + (order.payOnDelivery ? 5 : 0));
+  return { score, flags, items: order.items.map((i) => i.name), subtotal: order.subtotal,
+    nextAction: flags.length ? flags[0].action : "No clear order signal. Ask what they want to buy.",
+    limit: "Rule based reading of the transcript you paste. No subnet call, no customer messaged." };
+}
+function entryOrder(entry) { return entry && entry.order ? entry.order : entry || {}; }
+export function prepList(entries) {
+  const rows = (Array.isArray(entries) ? entries : []).map((e) => ({ entry: e, order: entryOrder(e) }));
+  const byItem = new Map();
+  let totalValue = 0, ready = 0, held = 0;
+  rows.forEach(({ entry, order }) => {
+    const status = entry.status || entry.verdict || "ready";
+    if (status === "ready" || status === "verified") ready += 1; else held += 1;
+    totalValue += Number(order.subtotal) || 0;
+    (order.items || []).forEach((item) => {
+      const cur = byItem.get(item.id) || { id: item.id, name: item.name, qty: 0, value: 0, orders: 0 };
+      cur.qty += Number(item.qty) || 0;
+      cur.value += Number(item.lineTotal) || (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
+      cur.orders += 1;
+      byItem.set(item.id, cur);
+    });
+  });
+  const byTime = {};
+  rows.forEach(({ order }) => { const t = order.time || "no time given"; byTime[t] = (byTime[t] || 0) + 1; });
+  return { orders: rows.length, ready, held, totalValue,
+    items: [...byItem.values()].sort((a, b) => b.qty - a.qty), byTime,
+    note: "Prep list adds up the tickets handed to it. Held orders stay counted and labelled, so the kitchen sees the risk instead of a clean lie." };
+}
+export function findDuplicateOrders(entries) {
+  const seen = new Map();
+  const duplicates = [];
+  (Array.isArray(entries) ? entries : []).forEach((entry, index) => {
+    const order = entryOrder(entry);
+    const itemsKey = (order.items || []).map((i) => i.id + "x" + i.qty).sort().join(",");
+    if (!itemsKey) return;
+    const key = (order.phone || entry.from || "unknown") + "|" + itemsKey + "|" + (order.location || "");
+    if (seen.has(key)) duplicates.push({ firstIndex: seen.get(key), duplicateIndex: index,
+      from: entry.from || order.phone || "unknown", items: itemsKey,
+      warning: "Same customer, same items, same place. Confirm before prepping twice." });
+    else seen.set(key, index);
+  });
+  return duplicates;
+}
+export function ordersCsv(entries) {
+  const cell = (v) => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = [["customer", "status", "item", "qty", "unit_price", "line_total", "subtotal", "phone", "location", "time"]];
+  (Array.isArray(entries) ? entries : []).forEach((entry) => {
+    const order = entryOrder(entry);
+    const status = entry.status || entry.verdict || "ready";
+    if (!(order.items || []).length) rows.push([entry.from || "", status, "no item recognised", 0, "", "", order.subtotal || 0, order.phone || "", order.location || "", order.time || ""]);
+    (order.items || []).forEach((item) => rows.push([entry.from || "", status, item.name, item.qty,
+      item.unitPrice, item.lineTotal, order.subtotal || 0, order.phone || "", order.location || "", order.time || ""]));
+  });
+  return rows.map((r) => r.map(cell).join(",")).join("\n") + "\n";
+}

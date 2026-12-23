@@ -292,7 +292,8 @@ test("simulated ceilings cap the checked score and state hard limits", () => {
   assert.equal(verdict.checksPassed, verdict.checksTotal);
   const text = SIMULATED_CEILINGS.map((c) => `${c.label}: ${c.ceiling}. ${c.detail}`).join("\n");
   assert.match(text, /Live subnet calls: 0/);
-  assert.match(text, /Real audio processed: 0 notes/);
+  assert.match(text, /Audio transcription: Manual or browser dependent/);
+  assert.match(text, /plays locally in the browser/);
   assert.match(text, /20 synthetic cases/);
   assert.match(text, /7 demo items/);
   assert.match(text, /Auto sent replies: 0/);
@@ -326,12 +327,442 @@ test("menu words only: search on top, no top chips, small arrows", () => {
   assert.ok(!menu.includes('id="menu-new"') && !menu.includes('id="menu-voice"'), "action chips removed");
   assert.ok(!menu.includes("menu-foot"), "no footer copy in the menu");
   const rows = menu.match(/class="menu-row"/g) || [];
-  assert.equal(rows.length, 6);
-  for (const word of ["Home", "Ticket", "Verify", "Receipt", "Mechanism lab", "Synthetic eval"]) {
+  assert.equal(rows.length, 8);
+  for (const word of ["Home", "Ticket", "Verify", "Receipt", "Mechanism lab", "Synthetic eval", "Material benchmark"]) {
     assert.match(menu, new RegExp(`<span class="menu-word">${word}</span>`));
   }
   assert.equal((menu.match(/class="menu-icon /g) || []).length, 0, "menu icons removed, words only");
   assert.ok(!/<small|<p class="(?!menu-empty)/.test(menu), "rows carry no subtitle copy");
   assert.match(app, /filterMenu/);
   assert.match(app, /judge-reverify/, "judge edit path stays wired");
+});
+
+import { extractOrderFields, compareTranscripts, formatBytes, formatDuration } from "../core.js";
+
+const LISTENER_A = "Good evening, my name is Amara Okafor. Please send two jollof rice, one chicken and three meat pies to 14 Allen Avenue, Ikeja before 7pm. Meat pie was 900 naira last time. My number is 0803 555 0142.";
+const LISTENER_B_AGREE = "My name is Amara Okafor. I need 2 jollof rice, 1 chicken and 3 meat pies. Deliver to 14 Allen Avenue, Ikeja before 7pm. Meat pie was 900 naira. My number is 0803 555 0142.";
+const LISTENER_B_DISAGREE = "My name is Amara Okafor. I need 3 jollof rice, 1 chicken and 3 meat pies. Deliver to Yaba before 8pm. Meat pie was 1200 naira. My number is 0803 555 0142.";
+
+test("extraction pulls items, quantities, quoted price, name, address and time with evidence", () => {
+  const fields = extractOrderFields(LISTENER_A);
+  assert.equal(fields.name, "Amara Okafor");
+  assert.match(fields.nameEvidence, /my name is Amara Okafor/);
+  assert.deepEqual(fields.items.map((i) => [i.id, i.qty]), [["jollof", 2], ["chicken", 1], ["meatpie", 3]]);
+  assert.equal(fields.items[0].unitPrice, 3500);
+  assert.match(fields.items[0].evidence, /two jollof rice/);
+  assert.deepEqual(fields.prices.map((p) => [p.itemId, p.value]), [["meatpie", 900]]);
+  assert.match(fields.prices[0].evidence, /900 naira/);
+  assert.equal(fields.address, "14 Allen Avenue, Ikeja");
+  assert.match(fields.addressEvidence, /Allen Avenue/);
+  assert.equal(fields.time, "7pm");
+  assert.equal(fields.phone, "08035550142");
+  assert.match(fields.phoneEvidence, /0803 555 0142/);
+  assert.equal(fields.subtotal, 2 * 3500 + 2500 + 3 * 1200);
+  const sparse = extractOrderFields("Please send two zobo.");
+  assert.equal(sparse.name, null);
+  assert.equal(sparse.address, null);
+  assert.equal(sparse.time, null);
+  assert.deepEqual(sparse.prices, []);
+});
+
+test("agreeing listener transcripts become a verified ticket with evidence from both", () => {
+  const result = compareTranscripts(LISTENER_A, LISTENER_B_AGREE);
+  assert.equal(result.status, "verified");
+  assert.equal(result.agree, true);
+  assert.deepEqual(result.diffs, []);
+  assert.equal(result.clarifyingQuestion, null);
+  assert.equal(result.ticket.name, "Amara Okafor");
+  assert.equal(result.ticket.address, "14 Allen Avenue, Ikeja");
+  assert.equal(result.ticket.time, "7pm");
+  assert.equal(result.ticket.phone, "08035550142");
+  assert.equal(result.ticket.subtotal, 13100);
+  const jollof = result.ticket.items.find((i) => i.id === "jollof");
+  assert.equal(jollof.qty, 2);
+  assert.match(jollof.evidenceA, /two jollof rice/);
+  assert.match(jollof.evidenceB, /2 jollof rice/);
+  assert.match(result.ticket.evidence.name.listenerA, /Amara Okafor/);
+  assert.match(result.ticket.evidence.address.listenerB, /Allen Avenue/);
+  assert.ok(result.agreed.some((f) => f.field === "price" && f.value === "₦900"));
+});
+
+test("disagreeing transcripts become one clarifying question listing exact differing fields", () => {
+  const result = compareTranscripts(LISTENER_A, LISTENER_B_DISAGREE);
+  assert.equal(result.status, "needs_clarification");
+  assert.equal(result.agree, false);
+  assert.equal(result.ticket, null, "no ticket is issued on disagreement");
+  assert.deepEqual(result.diffs.map((d) => d.field), ["qty", "price", "address", "time"]);
+  const qty = result.diffs[0];
+  assert.equal(qty.id, "jollof");
+  assert.equal(qty.listenerA, 2);
+  assert.equal(qty.listenerB, 3);
+  assert.match(qty.evidenceA, /two jollof rice/);
+  assert.match(qty.evidenceB, /3 jollof rice/);
+  const q = result.clarifyingQuestion;
+  assert.match(q, /4 fields/);
+  assert.match(q, /Jollof rice plate quantity, Listener 1 heard 2, Listener 2 heard 3/);
+  assert.match(q, /Meat pie price, Listener 1 heard ₦900, Listener 2 heard ₦1,200/);
+  assert.match(q, /Delivery address, Listener 1 heard 14 Allen Avenue, Ikeja, Listener 2 heard Yaba/);
+  assert.match(q, /Delivery time, Listener 1 heard 7pm, Listener 2 heard 8pm/);
+  assert.match(q, /We will not guess/);
+  assert.equal(result.questions.length, 4);
+  assert.match(result.questions[0], /is it 2 or 3\?/);
+  // Agreed fields are reported separately, differing ones are not settled.
+  assert.ok(result.agreed.some((f) => f.field === "name"));
+  assert.ok(!result.agreed.some((f) => f.field === "address"));
+});
+
+test("different transcripts produce different output, and name or item only heard once asks", () => {
+  const agree = compareTranscripts(LISTENER_A, LISTENER_B_AGREE);
+  const disagree = compareTranscripts(LISTENER_A, LISTENER_B_DISAGREE);
+  assert.notEqual(agree.status, disagree.status);
+  assert.notDeepEqual(agree.ticket, disagree.ticket);
+  const other = compareTranscripts(
+    "My name is Tunde Bello. Please send five zobo to Surulere before 6pm. My number is 0705 555 0198.",
+    "Please send five zobo and one meat pie to Surulere before 6pm. My number is 0705 555 0198.",
+  );
+  assert.equal(other.status, "needs_clarification");
+  assert.deepEqual(other.diffs.map((d) => d.field), ["name", "item"]);
+  assert.match(other.clarifyingQuestion, /Customer name, Listener 1 heard Tunde Bello, Listener 2 heard nothing/);
+  assert.match(other.questions[1], /did you want 1 x Meat pie, or not at all\?/);
+  const hold = compareTranscripts("Hello, are you open today?", "Hello, are you open today?");
+  assert.equal(hold.status, "hold");
+  assert.equal(hold.ticket, null);
+});
+
+test("audio file facts format for the player", () => {
+  assert.equal(formatBytes(512), "512 B");
+  assert.equal(formatBytes(1536), "1.5 KB");
+  assert.equal(formatBytes(2.4 * 1024 * 1024), "2.4 MB");
+  assert.equal(formatBytes(NaN), "unknown size");
+  assert.equal(formatDuration(0), "0:00");
+  assert.equal(formatDuration(65), "1:05");
+  assert.equal(formatDuration(600), "10:00");
+  assert.equal(formatDuration(Infinity), "unknown length");
+});
+
+test("UI wires real voice intake, whats real table, FAQ and roadmap honestly", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(html, /id="audio-file" type="file" accept="audio\/\*/);
+  assert.match(html, /id="audio-player" controls/);
+  assert.match(html, /id="waveform"/);
+  assert.match(html, /id="listener-a"/);
+  assert.match(html, /id="listener-b"/);
+  assert.match(html, /Dictate Listener 1, browser dependent/);
+  assert.match(html, /Dictate Listener 2, browser dependent/);
+  assert.match(html, /id="compare-listeners"/);
+  assert.match(html, /file stays in this browser/);
+  assert.match(html, /class="real-table"/);
+  for (const label of ["Real now", "Simulated", "Owner step", "Browser dependent"]) {
+    assert.match(html, new RegExp(label));
+  }
+  assert.match(html, /SN64 Chutes inference adapter/);
+  assert.match(html, /SN75 Hippius receipt storage/);
+  assert.match(html, /id="faq"/);
+  assert.match(html, /Does my customer's audio leave this phone\?/);
+  assert.match(html, /id="roadmap"/);
+  assert.match(app, /compareTranscripts/);
+  assert.match(app, /createObjectURL/);
+  assert.match(app, /decodeAudioData/);
+  assert.match(app, /SpeechRecognition/);
+  assert.match(css, /\.real-table/);
+  assert.match(css, /#waveform/);
+  for (const source of [css, html, app]) assert.ok(!source.includes("\u2014"));
+  assert.ok(!/live subnet (call|result)s? (is|are) (wired|live)/i.test(html));
+});
+
+test("quick actions are gradient glass tiles with motion and active state", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const cls of ["qa-amber", "qa-teal", "qa-violet", "qa-rose"]) assert.ok(html.includes(cls), cls);
+  for (const sub of ["voice note", "order ready", "two passes", "proof kept"]) assert.ok(html.includes(sub), sub);
+  assert.match(css, /quick-actions-beautify/);
+  assert.match(css, /backdrop-filter:blur\(14px\)/);
+  assert.match(css, /@keyframes qaRise/);
+  assert.match(css, /\.qa\.is-active\{/);
+  assert.match(app, /quick-actions \.qa/);
+  assert.match(app, /is-active/);
+});
+
+import {
+  MATERIAL_FIELDS, MATERIALITY_RULES, MATERIAL_BENCHMARK_CASES,
+  classifyDiff, classifyDifference, runMaterialBenchmark,
+  MATERIAL_BENCHMARK_WEIGHTS, MATERIAL_BENCHMARK_FORMULA,
+  normaliseTimeValue, normaliseAddressValue,
+} from "../core.js";
+
+test("classifyDiff separates material meaning from immaterial formatting", () => {
+  const immaterial = [
+    ["phone", "08035550142", "+234 803 555 0142"],
+    ["phone", "0803 555 0142", "0803-555-0142"],
+    ["time", "7pm", "7:00pm"],
+    ["time", "7pm", "19:00"],
+    ["time", "7 pm", "7:00 pm"],
+    ["address", "14 Allen Avenue, Ikeja", "14 ALLEN AVE IKEJA"],
+    ["address", "14 Allen Avenue, Ikeja", "Ikeja, 14 Allen Avenue"],
+    ["name", "Amara Okafor", "AMARA OKAFOR"],
+    ["name", "Amara Okafor", "Amara Okaforr"],
+    ["name", "Amara Okafor", "Amarah Okafor"],
+    ["price", [1200], [1200]],
+    ["size", "12", 12],
+    ["qty", 2, 2],
+  ];
+  for (const [field, a, b] of immaterial) {
+    const c = classifyDifference(field, a, b);
+    assert.equal(c.materiality, "immaterial", `${field} ${a} vs ${b}`);
+    assert.equal(c.material, false);
+    assert.equal(c.action, "note");
+    assert.ok(c.reason.length > 10);
+  }
+  const material = [
+    ["qty", 2, 3], ["item", 1, 0], ["item", 0, 2],
+    ["price", [900], [1200]], ["price", [900], []],
+    ["phone", "08035550142", "08035550198"], ["phone", "08035550142", null],
+    ["address", "14 Allen Avenue, Ikeja", "41 Allen Avenue, Ikeja"],
+    ["address", "14 Allen Avenue, Ikeja", "Yaba"], ["address", "Yaba", null],
+    ["time", "7pm", "8pm"], ["time", "7", "7pm"], ["time", "7pm", null],
+    ["size", "12", "14"], ["size", "43", null],
+    ["name", "Amara Okafor", "Amaka Okafor"], ["name", "Amara Okafor", "Amara"],
+    ["name", "Amara Okafor", null], ["unknown_field", "a", "b"],
+  ];
+  for (const [field, a, b] of material) {
+    const c = classifyDifference(field, a, b);
+    assert.equal(c.materiality, "material", `${field} ${a} vs ${b}`);
+    assert.equal(c.material, true);
+    assert.equal(c.action, "ask");
+  }
+  // Diff objects from both comparison paths classify the same way.
+  assert.equal(classifyDiff({ field: "location", passA: "14 Allen Ave, Ikeja", passB: "14 Allen Avenue, Ikeja" }).material, false);
+  assert.equal(classifyDiff({ field: "qty", listenerA: 2, listenerB: 3 }).material, true);
+  for (const field of ["qty", "item", "price", "phone", "address", "time", "size"]) {
+    assert.ok(MATERIAL_FIELDS.includes(field), field);
+  }
+  assert.ok(MATERIALITY_RULES.length >= 7);
+  assert.match(MATERIALITY_RULES.map((r) => r.material).join(" "), /never ticket/);
+  assert.equal(normaliseTimeValue("7pm"), normaliseTimeValue("19:00"));
+  assert.notEqual(normaliseTimeValue("7"), normaliseTimeValue("7pm"));
+  assert.equal(normaliseAddressValue("14 Allen Ave, Ikeja"), normaliseAddressValue("Ikeja 14 Allen Avenue"));
+});
+
+test("immaterial formatting does not block a verified ticket", () => {
+  const a = "My name is Amara Okafor. Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142.";
+  const variants = [
+    "My name is Amara Okaforr. Please send 2 jollof to 14 Allen Ave, Ikeja before 7:00pm. My number is +234 803 555 0142.",
+    "My name is AMARA OKAFOR. Please send two jollof rice. Deliver to Ikeja, 14 Allen Avenue before 19:00. My number is 0803-555-0142.",
+  ];
+  for (const b of variants) {
+    const result = compareTranscripts(a, b);
+    assert.equal(result.status, "verified", b);
+    assert.ok(result.ticket);
+    assert.deepEqual(result.diffs, []);
+    assert.ok(result.immaterial.length >= 2, "formatting notes recorded, not blocking");
+    assert.ok(result.immaterial.every((d) => d.materiality === "immaterial" && d.action === "note"));
+  }
+  const size = compareTranscripts(
+    "Please send one ankara two piece, size: 12, to Yaba. My number is 0803 555 0142.",
+    "Please send one ankara two piece size twelve to Yaba. My number is 0803 555 0142.",
+  );
+  assert.equal(size.status, "verified");
+  // The two pass comparison follows the same rule.
+  const base = parseOrder(SAMPLES[0].transcript);
+  const reformatted = { ...base, time: "19:00", location: "Ikeja, 14 Allen Ave", phone: "+2348035550142" };
+  const comparison = comparePasses(base, reformatted);
+  assert.equal(comparison.agree, true);
+  assert.ok(comparison.immaterial.length >= 2);
+  const moved = comparePasses(base, { ...base, time: "8pm" });
+  assert.equal(moved.agree, false);
+  assert.equal(moved.diffs[0].materiality, "material");
+  assert.equal(moved.diffs[0].action, "ask");
+});
+
+test("material differences ask and never ticket, with materiality on every diff", () => {
+  const materialCases = MATERIAL_BENCHMARK_CASES.filter((c) => c.kind === "material" && c.id !== "mat-16");
+  for (const c of materialCases) {
+    const result = compareTranscripts(c.a, c.b);
+    assert.equal(result.status, "needs_clarification", c.id);
+    assert.equal(result.ticket, null, c.id);
+    assert.ok(result.diffs.length >= 1, c.id);
+    assert.ok(result.diffs.every((d) => d.materiality === "material" && d.action === "ask"), c.id);
+    assert.ok(result.diffs.some((d) => d.field === c.field), `${c.id} asks on ${c.field}`);
+    assert.match(result.clarifyingQuestion, /We will not guess/);
+  }
+});
+
+test("material benchmark has 32 labelled pairs and reports metrics and misses honestly", () => {
+  assert.ok(MATERIAL_BENCHMARK_CASES.length >= 24);
+  assert.equal(MATERIAL_BENCHMARK_CASES.length, 32);
+  const materialFields = new Set(MATERIAL_BENCHMARK_CASES.filter((c) => c.kind === "material").map((c) => c.field));
+  for (const field of ["qty", "item", "price", "phone", "address", "time", "size"]) {
+    assert.ok(materialFields.has(field), `material ${field} covered`);
+  }
+  const immaterialFields = new Set(MATERIAL_BENCHMARK_CASES.filter((c) => c.kind === "immaterial").map((c) => c.field));
+  for (const field of ["phone", "time", "address", "name", "qty", "price", "item", "size"]) {
+    assert.ok(immaterialFields.has(field), `immaterial ${field} covered`);
+  }
+  const result = runMaterialBenchmark();
+  assert.equal(result.synthetic, true);
+  assert.match(result.label, /Synthetic/);
+  assert.match(result.label, /Not customer data/);
+  assert.equal(result.total, 32);
+  assert.equal(result.materialTotal, 16);
+  assert.equal(result.immaterialTotal, 16);
+  assert.equal(result.materialCaught, 15);
+  assert.equal(result.materialCaughtPct, 93.8);
+  assert.equal(result.falseAsks, 2);
+  assert.equal(result.falseAskPct, 12.5);
+  assert.equal(result.verifiedCorrectly, 14);
+  assert.equal(result.verifiedCorrectlyPct, 87.5);
+  assert.equal(result.correct, 29);
+  assert.equal(result.accuracy, 90.6);
+  assert.deepEqual(result.misses, ["mat-16", "imm-15", "imm-16"]);
+  for (const miss of result.results.filter((r) => !r.pass)) {
+    assert.match(miss.note, /Known miss/, miss.id);
+    assert.ok(miss.transcriptA.length > 10 && miss.transcriptB.length > 10, miss.id);
+  }
+  // No material pair that asks may issue a ticket, caught or not.
+  for (const r of result.results.filter((x) => x.kind === "material" && x.gotStatus !== "verified")) {
+    assert.equal(r.pass, r.diffFields.includes(r.field), r.id);
+  }
+});
+
+test("benchmark weighting charges a material miss far more than a false ask and totals reconcile", () => {
+  const result = runMaterialBenchmark();
+  assert.deepEqual(MATERIAL_BENCHMARK_WEIGHTS, { materialMiss: 5, immaterialFalseAsk: 1 });
+  assert.match(MATERIAL_BENCHMARK_FORMULA, /5 x material misses \+ 1 x immaterial false asks/);
+  assert.equal(result.formula, MATERIAL_BENCHMARK_FORMULA);
+  // Raw counts stay visible beside the weighted score.
+  assert.equal(result.rawScore, 90.6);
+  assert.equal(result.correct, 29);
+  assert.equal(result.total, 32);
+  // One material miss at 5 points plus two false asks at 1 point.
+  assert.equal(result.materialMissed, 1);
+  assert.equal(result.penaltyPoints, 7);
+  assert.equal(result.weightedScore, 78.1);
+  assert.ok(result.weightedScore < result.rawScore, "weighting must not flatter the headline");
+  assert.equal(result.weightedScore, Number(Math.max(0, 100 * (1 - result.penaltyPoints / result.total)).toFixed(1)));
+  // Confusion counts reconcile with the kind totals and the raw score.
+  assert.deepEqual(result.confusion, {
+    materialCaught: 15, materialMissed: 1, immaterialPassed: 14, immaterialFalseAsks: 2,
+  });
+  assert.equal(result.confusion.materialCaught + result.confusion.materialMissed, result.materialTotal);
+  assert.equal(result.confusion.immaterialPassed + result.confusion.immaterialFalseAsks, result.immaterialTotal);
+  assert.equal(result.confusion.materialCaught + result.confusion.immaterialPassed, result.correct);
+  assert.equal(result.materialTotal + result.immaterialTotal, result.total);
+  // Per category rows reconcile with every headline number.
+  const sum = (key) => result.byField.reduce((n, row) => n + row[key], 0);
+  assert.equal(sum("total"), result.total);
+  assert.equal(sum("correct"), result.correct);
+  assert.equal(sum("penaltyPoints"), result.penaltyPoints);
+  assert.equal(sum("materialTotal"), result.materialTotal);
+  assert.equal(sum("materialCaught"), result.materialCaught);
+  assert.equal(sum("materialMissed"), result.materialMissed);
+  assert.equal(sum("immaterialTotal"), result.immaterialTotal);
+  assert.equal(sum("immaterialPassed"), result.immaterialPassed);
+  assert.equal(sum("immaterialFalseAsks"), result.confusion.immaterialFalseAsks);
+  assert.deepEqual(result.byField.flatMap((row) => row.misses).sort(), [...result.misses].sort());
+  assert.equal(result.results.reduce((n, r) => n + r.penaltyPoints, 0), result.penaltyPoints);
+  const instruction = result.byField.find((row) => row.field === "instruction");
+  assert.deepEqual(instruction.misses, ["mat-16"]);
+  assert.equal(instruction.penaltyPoints, 5);
+  // Same sized sets, one error each: the material miss drops the
+  // weighted score five times as far as the immaterial false ask,
+  // while plain accuracy drops the same for both.
+  const passing = MATERIAL_BENCHMARK_CASES.filter((c) => !result.misses.includes(c.id));
+  const byId = (id) => MATERIAL_BENCHMARK_CASES.find((c) => c.id === id);
+  const clean = runMaterialBenchmark(passing);
+  const withMaterialMiss = runMaterialBenchmark([...passing, byId("mat-16")]);
+  const withFalseAsk = runMaterialBenchmark([...passing, byId("imm-15")]);
+  assert.equal(clean.weightedScore, 100);
+  assert.equal(withMaterialMiss.total, withFalseAsk.total);
+  assert.equal(withMaterialMiss.rawScore, withFalseAsk.rawScore);
+  const materialDrop = clean.weightedScore - withMaterialMiss.weightedScore;
+  const immaterialDrop = clean.weightedScore - withFalseAsk.weightedScore;
+  assert.ok(materialDrop > immaterialDrop * 4.9, `${materialDrop} vs ${immaterialDrop}`);
+  assert.equal(withMaterialMiss.penaltyPoints, 5 * withFalseAsk.penaltyPoints);
+});
+
+test("UI wires the material benchmark section with live metrics and ceilings kept", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(html, /data-goto="benchmark"/);
+  assert.match(html, /<span class="menu-word">Material benchmark<\/span>/);
+  assert.match(html, /id="view-benchmark"/);
+  assert.match(html, /Material disagreement benchmark/);
+  assert.match(html, /What counts as a material disagreement\?/);
+  assert.match(app, /runMaterialBenchmark\(\)/);
+  assert.match(app, /MATERIALITY_RULES/);
+  assert.match(app, /Material caught/);
+  assert.match(app, /weighted score, raw/);
+  assert.match(app, /result\.formula/);
+  assert.match(app, /Material missed/);
+  assert.match(app, /Immaterial passed/);
+  assert.match(app, /Immaterial false asks/);
+  assert.match(app, /Per category breakdown/);
+  assert.match(app, /penalty/);
+  assert.match(css, /\.bench-formula/);
+  assert.match(css, /\.bench-cat/);
+  assert.match(app, /Misses, listed honestly/);
+  assert.match(app, /Noted, not blocking/);
+  assert.match(app, /ceilingsCard\(\)/);
+  assert.match(css, /\.bench-metrics/);
+  assert.match(css, /\.bench-miss-row/);
+  for (const source of [css, html, app]) assert.ok(!source.includes("\u2014"));
+});
+
+import { benchmarkSensitivity, weightedScoreFor, buyerIntent, prepList, findDuplicateOrders, ordersCsv } from "../core.js";
+
+test("super: sensitivity sweep moves only the price on a miss", () => {
+  const s = benchmarkSensitivity();
+  assert.equal(s.rows.length, 6);
+  assert.equal(s.rows.find((r) => r.isStatedWeight).weightedScore, s.statedScore);
+  assert.ok(s.rows[0].weightedScore > s.rows[s.rows.length - 1].weightedScore);
+  assert.equal(weightedScoreFor(1, 2, 32, 5, 1), 78.1);
+  assert.match(s.verdict, /misses do not move/);
+  assert.ok(!s.verdict.includes("\u2014"));
+});
+test("super: buyer intent flags ready, price, delivery and missing fields", () => {
+  const r = buyerIntent(SAMPLES[1].transcript);
+  const keys = r.flags.map((f) => f.key);
+  assert.ok(keys.includes("ready") && keys.includes("delivery") && keys.includes("pay"));
+  assert.ok(keys.includes("missing"));
+  assert.match(r.limit, /No subnet call/);
+  const ready = buyerIntent(SAMPLES[0].transcript);
+  assert.ok(ready.score > r.score);
+});
+test("super: prep list aggregates sample tickets and labels held orders", () => {
+  const entries = SAMPLES.map((s) => {
+    const order = parseOrder(s.transcript);
+    return { from: s.from, order, status: verifyOrder(order).verdict === "ready" ? "ready" : "held" };
+  });
+  const prep = prepList(entries);
+  assert.equal(prep.orders, 3);
+  assert.equal(prep.ready + prep.held, 3);
+  assert.ok(prep.items.find((i) => i.id === "meatpie").qty === 3);
+  assert.ok(prep.totalValue > 0);
+  const csv = ordersCsv(entries);
+  assert.match(csv, /^customer,status,item,qty/);
+  assert.match(csv, /Jollof rice plate/);
+  assert.ok(!csv.includes("\u2014"));
+});
+test("super: duplicate check catches same customer, items and place", () => {
+  const entry = { from: SAMPLES[0].from, order: parseOrder(SAMPLES[0].transcript), status: "ready" };
+  const other = { from: SAMPLES[2].from, order: parseOrder(SAMPLES[2].transcript), status: "ready" };
+  assert.equal(findDuplicateOrders([entry, other]).length, 0);
+  const dup = findDuplicateOrders([entry, other, entry]);
+  assert.equal(dup.length, 1);
+  assert.match(dup[0].warning, /Confirm before prepping twice/);
+});
+test("super UI: prep view, wide image, menu word, simulated label kept", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const id of ["view-super", "sens-weight", "prep-body", "intent-text", "orders-csv-btn"])
+    assert.ok(html.includes('id="' + id + '"'), id);
+  assert.match(html, /superWide"><img src="assets\/shop-counter\.jpg"/);
+  assert.match(html, /menu-word">Prep and sensitivity</);
+  assert.match(html, /subnets simulated/);
+  assert.match(app, /benchmarkSensitivity\(\)/);
+  assert.ok(!html.split('id="view-super"')[1].split("</main>")[0].includes("\u2014"));
 });

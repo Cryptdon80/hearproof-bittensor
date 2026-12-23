@@ -652,3 +652,11 @@ input[type=range]{width:100%;accent-color:var(--sky);height:32px}
 .bench-cat span{color:var(--muted);overflow-wrap:anywhere}
 .bench-cat span:first-of-type{color:inherit;font-weight:700}
 @media(max-width:560px){.bench-cat{grid-template-columns:1fr}}
+
+/* Super upgrade */
+.superWide{margin:0 0 16px;border-radius:18px;overflow:hidden}
+.superWide img{width:100%;height:220px;object-fit:cover;object-position:center 35%;display:block}
+.superWide figcaption{padding:10px 14px;font-size:.85rem;opacity:.8}
+.superBtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#view-super textarea{width:100%;box-sizing:border-box}
+@media(max-width:480px){.superWide img{height:170px}}
