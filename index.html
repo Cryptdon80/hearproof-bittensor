@@ -31,6 +31,7 @@
     <button type="button" data-goto="verify"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg><span>Verify</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     <button type="button" data-goto="receipt"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg><span>Receipt</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     <button type="button" data-goto="lab"><svg viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v5.2L5 18.6A1.9 1.9 0 0 0 6.7 21h10.6a1.9 1.9 0 0 0 1.7-2.4L13.5 8.7V3.5"/><path d="M7.8 15h8.4"/></svg><span>Mechanism lab</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" data-goto="eval"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V6M17 20v-9"/></svg><span>Synthetic eval</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
   </nav>
   <p class="menu-foot">Bittensor Global Hackathon, Track 3. Subnet calls are simulated in this prototype.</p>
 </div>
@@ -93,8 +94,9 @@
     <div class="card honesty">
       <h3>What is real here, and what is not</h3>
       <ul>
-        <li><strong>Real:</strong> parsing, catalog price checks, evidence, confidence, reply drafting and the miner scoring lab. All tested.</li>
-        <li><strong>Simulated:</strong> subnet calls. SN64 and SN75 adapters are labelled simulated until live keys and endpoints are wired with the owner present.</li>
+        <li><strong>Real:</strong> parsing, a second local reading, disagreement questions, catalog price checks, full evidence, confidence, reply drafting, the miner scoring lab and a 20 case synthetic eval. All tested.</li>
+        <li><strong>Simulated:</strong> subnet calls. SN64 and SN75 adapters are labelled simulated until live keys and endpoints are wired with the owner present. The second pass here is a local stand in for that adapter.</li>
+        <li><strong>Synthetic:</strong> the eval cases in the menu were written and labelled for this prototype. They are not customer notes and the score is not a real world accuracy claim.</li>
         <li><strong>Never:</strong> auto sending to a customer. A person approves every reply.</li>
       </ul>
     </div>
@@ -139,8 +141,14 @@
     </div>
     <div class="card">
       <h3>Why Bittensor, in one breath</h3>
+
       <p>A single central model gives you one answer and asks you to trust it. A subnet market pays independent miners to read the same messy note, then pays most for the reading that survives checking. Disagreement becomes a signal you can act on, and low resource speech, the kind big models handle worst, becomes a commodity worth improving.</p>
     </div>
+  </section>
+
+  <section class="view" id="view-eval" aria-label="Synthetic eval">
+    <div class="section-head top"><h2>Synthetic eval</h2><p>20 written cases, labelled by hand, run through the same code as the ticket.</p></div>
+    <div id="eval-body"><div class="card"><p>Running the synthetic cases.</p></div></div>
   </section>
 </main>
 

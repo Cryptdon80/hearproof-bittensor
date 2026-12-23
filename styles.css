@@ -257,3 +257,71 @@ input[type=range]{width:100%;accent-color:var(--sky);height:32px}
 :root[data-theme="light"] #share-burn{background:#b9c6de}
 :root[data-theme="light"] .split-labels{color:#2c3a57}
 :root[data-theme="light"] .toast{background:#0d1730;color:#f4f7ff}
+
+/* Full evidence wrapping. No ellipsis, no line clamp, no clipped snippet.
+   Long evidence, questions, transcripts and chips wrap onto the next line
+   so every word stays visible at phone width. */
+.card p,.card li,.sample p,.sample-top small,.route small,.route strong,
+.line-item small,.flag span,.check span,.reply,.transcript,.question,
+.evidence,.chip,.kv dd,.verdict p,.menu-foot,.fine,.lab-intro{
+  overflow-wrap:anywhere;word-break:normal;white-space:normal}
+.sample-top>span:nth-child(2){min-width:0;flex:1}
+.sample-top small{display:block}
+.route>span:nth-child(2){min-width:0;flex:1}
+.route .status{white-space:normal;text-align:center;flex:none;max-width:34%;
+  font-size:10px;letter-spacing:.02em;padding:5px 7px;line-height:1.35}
+.line-item{align-items:flex-start}
+.line-main{min-width:0;flex:1}
+.line-item .amount{flex:none;padding-top:1px}
+.line-item strong,.evidence-row strong{overflow-wrap:anywhere}
+.evidence{display:block;line-height:1.55;color:var(--muted)}
+.line-item .evidence{margin-top:4px}
+.chip{display:inline-block;max-width:100%;line-height:1.4}
+.kv{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.kv dd{word-break:normal;overflow-wrap:anywhere}
+.menu-panel{max-height:calc(100dvh - 57px);overflow-y:auto}
+.transcript mark{overflow-wrap:anywhere}
+
+/* Disagreement card: both readings and the specific question, in full */
+.disagree{border-color:rgba(255,176,32,.45)}
+.diff{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}
+.diff:first-of-type{border-top:0;padding-top:4px;margin-top:6px}
+.diff-readings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.diff-readings span{min-width:0;background:rgba(255,176,32,.08);
+  border:1px solid rgba(255,176,32,.28);border-radius:14px;padding:11px 12px}
+.diff-readings small{display:block;color:var(--muted);font-size:12px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px}
+.diff-readings strong{display:block;line-height:1.45;overflow-wrap:anywhere}
+.diff .evidence{margin:10px 0 0}
+.question{margin:12px 0 0;line-height:1.6;font-weight:700;
+  background:rgba(56,225,198,.10);border:1px solid rgba(56,225,198,.30);
+  border-radius:14px;padding:13px 14px}
+.evidence-row{padding:11px 0;border-bottom:1px solid var(--line)}
+.evidence-row:last-child{border-bottom:0}
+.evidence-row .evidence{margin:4px 0 0}
+.pass-line{padding:10px 0;border-bottom:1px solid var(--line)}
+.pass-line:last-of-type{border-bottom:0}
+.pass-line small{display:block;color:var(--muted);font-size:12px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+.pass-line strong{display:block;line-height:1.5;overflow-wrap:anywhere}
+
+/* Synthetic eval page */
+.eval-summary .chip{margin-bottom:14px}
+.eval-score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.eval-score strong{font-size:46px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.eval-score span{color:var(--muted);font-weight:700}
+.eval-bars{display:grid;gap:14px;margin-top:16px}
+.eval-bars>div{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:baseline}
+.eval-bars span{color:var(--muted);font-weight:700;font-size:14px}
+.eval-bars strong{font-variant-numeric:tabular-nums}
+.eval-meter{grid-column:1/-1;margin-top:2px;background:rgba(148,170,220,.18)}
+.eval-case{padding:16px 0;border-bottom:1px solid var(--line)}
+.eval-case:last-child{border-bottom:0;padding-bottom:2px}
+.eval-case-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eval-case .evidence{margin:9px 0 0;color:inherit}
+.eval-kv{margin:12px 0 0}
+.eval-case .fine{margin:10px 0 0}
+:root[data-theme="light"] .disagree{border-color:rgba(255,176,32,.55)}
+:root[data-theme="light"] .diff-readings span{background:rgba(255,176,32,.13)}
+:root[data-theme="light"] .question{background:rgba(10,168,143,.09);border-color:rgba(10,168,143,.32)}
+:root[data-theme="light"] .eval-meter{background:rgba(20,40,90,.12)}

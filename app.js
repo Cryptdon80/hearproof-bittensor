@@ -1,4 +1,4 @@
-import { SAMPLES, ROUTES, parseOrder, verifyOrder, buildReply, rewardSplit, fingerprint } from "./core.js";
+import { SAMPLES, ROUTES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
@@ -71,7 +71,7 @@ function wave(seed) {
 
 $("#samples").innerHTML = SAMPLES.map((s, i) => {
   const order = parseOrder(s.transcript);
-  const v = verifyOrder(order);
+  const v = verifyOrder(order, secondPassParse(s.transcript));
   return `<button type="button" class="sample" data-sample="${s.id}">
     <span class="sample-top">
       <span class="avatar" style="background:${AVATAR_COLORS[i]}">${esc(s.from[0])}</span>
@@ -118,8 +118,9 @@ $("#mic").addEventListener("click", () => {
 
 function run(transcript, fromLabel) {
   const order = parseOrder(transcript);
-  const verdict = verifyOrder(order);
-  current = { order, verdict, fromLabel, at: new Date() };
+  const second = secondPassParse(transcript);
+  const verdict = verifyOrder(order, second);
+  current = { order, second, verdict, fromLabel, at: new Date() };
   seen.set(fromLabel, verdict.verdict);
   $("#stat-ready").textContent = [...seen.values()].filter((v) => v === "ready").length;
   $("#stat-ask").textContent = [...seen.values()].filter((v) => v !== "ready").length;
@@ -148,14 +149,39 @@ const VERDICT_COPY = {
   hold: ["Hold this one", "We could not build a safe ticket from this note. Ask the customer to say it again, slowly."],
 };
 
+function diffValue(diff, side) {
+  const value = side === "a" ? diff.passA : diff.passB;
+  if (diff.field === "qty" || diff.field === "item") return value ? `${value} x ${diff.name}` : "not included";
+  if (diff.field === "size") return value ? `size ${value}` : "not heard";
+  return value ? String(value) : "not heard";
+}
+
 function renderTicket() {
   const { order, verdict } = current;
-  const [title, sub] = VERDICT_COPY[verdict.verdict];
+  const diffs = verdict.comparison ? verdict.comparison.diffs : [];
+  const [title, baseSub] = VERDICT_COPY[verdict.verdict];
+  const sub = diffs.length
+    ? "The two readings of this note disagree. The exact question for the customer is written below, with both readings named. Nothing is guessed."
+    : baseSub;
   const items = order.items.map((i) => `<div class="line-item">
-      <div><strong>${i.qty} x ${esc(i.name)}</strong><small>Heard: “${esc(i.evidence)}” · ${naira(i.unitPrice)} each</small></div>
+      <div class="line-main"><strong>${i.qty} x ${esc(i.name)}</strong>
+      <small class="evidence">Heard: “${esc(i.evidence)}”</small>
+      <small>${naira(i.unitPrice)} each</small></div>
       <span class="amount">${naira(i.lineTotal)}</span>
     </div>`).join("") || "<p>No catalog item matched this note.</p>";
-  const flags = verdict.flags.map((f) => `<div class="flag">
+  const disagreement = diffs.length ? `<div class="card disagree">
+      <h3>Two readings disagree</h3>
+      <p class="fine">Pass B is a local stand in for the second subnet pass. The SN64 adapter stays simulated in this prototype.</p>
+      ${diffs.map((d) => `<div class="diff">
+        <div class="diff-readings">
+          <span><small>Pass A read</small><strong>${esc(diffValue(d, "a"))}</strong></span>
+          <span><small>Pass B read</small><strong>${esc(diffValue(d, "b"))}</strong></span>
+        </div>
+        ${d.evidence ? `<p class="evidence">Evidence: “${esc(d.evidence)}”</p>` : ""}
+        <p class="question">${esc(d.question)}</p>
+      </div>`).join("")}
+    </div>` : "";
+  const flags = verdict.flags.filter((f) => f.code !== "pass_disagreement").map((f) => `<div class="flag">
       <svg viewBox="0 0 24 24"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4m0 3v.5"/></svg>
       <span>${esc(f.text)}</span></div>`).join("");
   const facts = [
@@ -171,6 +197,7 @@ function renderTicket() {
       <h3>${title}</h3><p>${sub}</p>
       <div class="meter"><span style="width:${verdict.confidence}%"></span></div>
     </div>
+    ${disagreement}
     <div class="card"><h3>What they ordered</h3>${items}
       <div class="total"><span>Subtotal</span><span>${naira(order.subtotal)}</span></div>
       <p class="fine">Delivery fee is not included. HearProof never invents a fee the note did not settle.</p>
@@ -178,7 +205,7 @@ function renderTicket() {
       ${flags}
     </div>
     <div class="card"><h3>Reply you can send</h3>
-      <div class="reply" id="reply-text">${esc(buildReply(order, verdict.verdict))}</div>
+      <div class="reply" id="reply-text">${esc(buildReply(order, verdict.verdict, verdict.clarifyingQuestions))}</div>
       <div class="row">
         <button class="btn primary" id="copy-reply" type="button">Copy reply</button>
         <button class="btn ghost" id="see-proof" type="button">Verify it</button>
@@ -195,24 +222,54 @@ function renderTicket() {
 }
 
 function highlighted(order) {
-  let html = esc(order.transcript);
+  const ranges = [];
   for (const item of order.items) {
-    const ev = esc(item.evidence);
-    if (ev && html.includes(ev)) html = html.replace(ev, `<mark>${ev}</mark>`);
+    const at = order.transcript.indexOf(item.evidence);
+    if (at !== -1) ranges.push([at, at + item.evidence.length]);
   }
-  return html;
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const range of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+    else merged.push([...range]);
+  }
+  let html = "";
+  let cursor = 0;
+  for (const [from, to] of merged) {
+    html += esc(order.transcript.slice(cursor, from));
+    html += `<mark>${esc(order.transcript.slice(from, to))}</mark>`;
+    cursor = to;
+  }
+  return html + esc(order.transcript.slice(cursor));
 }
 
 function renderProof() {
-  const { order, verdict, fromLabel, at } = current;
+  const { order, second, verdict, fromLabel, at } = current;
   const fp = fingerprint(order.transcript + JSON.stringify(order.items) + verdict.verdict);
   const checks = verdict.checks.map((c) => `<div class="check">
       <span class="mark ${c.ok ? "ok" : "no"}"><svg viewBox="0 0 24 24">${c.ok ? '<path d="M5 13l4 4L19 7"/>' : '<path d="M6 6l12 12M18 6L6 18"/>'}</svg></span>
       <span>${esc(c.label)}</span></div>`).join("");
+  const passLine = (label, pass) => `<div class="pass-line"><small>${label}</small><strong>${
+    pass.items.length ? pass.items.map((i) => `${i.qty} x ${esc(i.name)}`).join(", ") : "no items"
+  }</strong></div>`;
+  const diffs = verdict.comparison ? verdict.comparison.diffs : [];
+  const evidenceList = order.items.map((i) => `<div class="evidence-row">
+      <strong>${i.qty} x ${esc(i.name)}</strong>
+      <p class="evidence">“${esc(i.evidence)}”</p>
+    </div>`).join("") || "<p>No line item evidence, because no catalog item matched.</p>";
   $("#verify-body").innerHTML = `
     <div class="card"><h3>The note, with evidence marked</h3>
       <p class="transcript">“${highlighted(order)}”</p>
-      <p class="fine">Highlighted words are the exact evidence behind each line item. If the evidence is weak, the ticket says so instead of sounding sure.</p>
+      <p class="fine">Highlighted words are the full evidence clause behind each line item, shown in full and wrapped, never shortened. If the evidence is weak, the ticket says so instead of sounding sure.</p>
+    </div>
+    <div class="card"><h3>Evidence per line item</h3>${evidenceList}</div>
+    <div class="card"><h3>Two readings</h3>
+      ${passLine("Pass A", order)}
+      ${passLine("Pass B, local stand in for the simulated SN64 adapter", second)}
+      ${diffs.length
+        ? diffs.map((d) => `<p class="question">${esc(d.question)}</p>`).join("")
+        : "<p class=\"fine\">Both readings agree on items and quantities.</p>"}
     </div>
     <div class="card"><h3>Checks that ran</h3>${checks}</div>`;
   $("#receipt-body").innerHTML = `
@@ -222,10 +279,12 @@ function renderProof() {
         <dt>Built</dt><dd>${at.toLocaleString("en-NG")}</dd>
         <dt>Verdict</dt><dd>${esc(verdict.verdict.replace("_", " "))} · ${verdict.confidence}%</dd>
         <dt>Subtotal</dt><dd>${naira(order.subtotal)}</dd>
+        <dt>Two passes</dt><dd>${diffs.length ? `Disagree on ${diffs.length} field${diffs.length === 1 ? "" : "s"}` : "Agree"}</dd>
         <dt>Fingerprint</dt><dd>hp_${fp}</dd>
         <dt>Subnet calls</dt><dd>Simulated in this prototype</dd>
         <dt>Auto sent</dt><dd>Never</dd>
       </dl>
+      ${verdict.clarifyingQuestion ? `<p class="question">${esc(verdict.clarifyingQuestion)}</p>` : ""}
       <p class="fine">The fingerprint is a local checksum of the note, items and verdict, so any later edit shows. It is not an on chain record yet. SN75 storage is the planned home for receipts once live adapters are wired.</p>
     </div>`;
 }
@@ -251,8 +310,46 @@ function lab() {
 ["acc-a", "lat-a", "acc-b", "lat-b", "copying"].forEach((id) => $("#" + id).addEventListener("input", lab));
 lab();
 
-// Deep link for judges and screenshots, for example ?demo=chiamaka or ?view=lab
+// Synthetic eval page. The score is computed live from core.js, so the
+// page can never claim a number the tests do not also produce.
+function itemText(items) {
+  const entries = Object.entries(items);
+  return entries.length ? entries.map(([id, qty]) => `${qty} x ${id}`).join(", ") : "no items";
+}
+function renderEval() {
+  const result = runEval();
+  const cases = result.results.map((r) => `<div class="eval-case">
+      <div class="eval-case-head">
+        <strong>${esc(r.id)}</strong>
+        <span class="chip ${r.pass ? "" : "warn"}">${r.pass ? "Pass" : "Miss"}</span>
+      </div>
+      <p class="evidence">“${esc(r.transcript)}”</p>
+      <dl class="kv eval-kv">
+        <dt>Expected</dt><dd>${esc(itemText(r.expectedItems))} · ${esc(r.expectedVerdict.replace("_", " "))}</dd>
+        <dt>Got</dt><dd>${esc(itemText(r.gotItems))} · ${esc(r.gotVerdict.replace("_", " "))}</dd>
+      </dl>
+      <p class="fine">${esc(r.note)}</p>
+      ${r.clarifyingQuestion ? `<p class="question">${esc(r.clarifyingQuestion)}</p>` : ""}
+    </div>`).join("");
+  $("#eval-body").innerHTML = `
+    <div class="card eval-summary">
+      <span class="chip warn">Synthetic cases, labelled by hand</span>
+      <div class="eval-score"><strong>${result.accuracy}%</strong><span>${result.correct} of ${result.total} cases exact</span></div>
+      <p>${esc(result.label)} A case passes only when the item quantities and the verdict both match the label. The misses stay on this page, with the reason.</p>
+      <div class="eval-bars">
+        <div><span>Items exact</span><strong>${result.itemCorrect}/${result.total} · ${result.itemAccuracy}%</strong><div class="meter eval-meter"><span style="width:${result.itemAccuracy}%"></span></div></div>
+        <div><span>Verdict exact</span><strong>${result.verdictCorrect}/${result.total} · ${result.verdictAccuracy}%</strong><div class="meter eval-meter"><span style="width:${result.verdictAccuracy}%"></span></div></div>
+      </div>
+      <p class="fine">Misses: ${result.misses.length ? esc(result.misses.join(", ")) : "none"}. Known limits behind them are written on each case below. Real customer audio, Pidgin and other languages are not covered by this synthetic set.</p>
+    </div>
+    <div class="card"><h3>All 20 synthetic cases</h3>${cases}</div>`;
+}
+renderEval();
+
+// Deep link for judges and screenshots, for example ?demo=chiamaka,
+// ?view=eval, or ?q=Please%20send%20two%20zobo%20to%20Yaba
 const params = new URLSearchParams(location.search);
 const demo = SAMPLES.find((s) => s.id === params.get("demo"));
 if (demo) run(demo.transcript, `${demo.from} · ${demo.channel} · ${demo.seconds} seconds`);
+else if (params.get("q")) run(params.get("q"), "Transcript from link");
 else if (params.get("view")) show(params.get("view"));
