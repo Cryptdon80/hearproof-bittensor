@@ -42,3 +42,5 @@
     setTimeout(function(){reveal.forEach(function(el){el.classList.add("sleek-in");});},1600);
   }
 })();
+
+;(function(){function add(){if(document.body&&!document.body.textContent.includes('stillj046@gmail.com')){var f=document.createElement('footer');f.style.cssText='padding:24px;text-align:center;font:14px system-ui,sans-serif';f.innerHTML='<a href="mailto:stillj046@gmail.com">stillj046@gmail.com</a>';document.body.appendChild(f);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
