@@ -59,7 +59,7 @@ themeBtn.addEventListener("click", () => {
 });
 
 
-const AVATAR_COLORS = ["#0e7c6f", "#c7512f", "#7a5c00"];
+const AVATAR_PHOTOS = ["assets/avatars/customer-1.jpg", "assets/avatars/customer-2.jpg", "assets/avatars/customer-3.jpg"];
 function wave(seed) {
   let bars = "";
   for (let i = 0; i < 34; i++) {
@@ -74,7 +74,7 @@ $("#samples").innerHTML = SAMPLES.map((s, i) => {
   const v = verifyOrder(order, secondPassParse(s.transcript));
   return `<button type="button" class="sample" data-sample="${s.id}">
     <span class="sample-top">
-      <span class="avatar" style="background:${AVATAR_COLORS[i]}">${esc(s.from[0])}</span>
+      <img class="avatar" src="${AVATAR_PHOTOS[i % AVATAR_PHOTOS.length]}" alt="" loading="lazy" width="128" height="128">
       <span><strong>${esc(s.from)}</strong><small>${esc(s.channel)} · ${s.seconds}s · ${esc(s.lang)}</small></span>
       <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span>
     </span>
