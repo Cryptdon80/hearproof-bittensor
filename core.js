@@ -262,7 +262,7 @@ export const MAX_JUDGE_QTY = 99;
 export const SIMULATED_CEILINGS = [
   { label: "Checked score", ceiling: `Capped at ${SIMULATED_CONFIDENCE_CEILING} percent`, detail: "Local checks only, not a probability. Simulated passes cannot support a 100 percent claim." },
   { label: "Live subnet calls", ceiling: "0", detail: "SN64 Chutes and SN75 Hippius are simulated adapters. No key, wallet, testnet registration or live call exists here." },
-  { label: "Real audio processed", ceiling: "0 notes", detail: "Samples are transcripts. Real audio needs the live inference adapter or a speech service." },
+  { label: "Audio transcription", ceiling: "Manual or browser dependent", detail: "Uploaded audio plays locally in the browser with a waveform. Turning it into text is done by two human listeners typing what they hear, or optional browser dictation where the browser offers it. No server transcription and no live SN64 call." },
   { label: "Eval claim", ceiling: "20 synthetic cases", detail: "Written and labelled for this prototype. Not customer data and not a real world accuracy claim." },
   { label: "Catalog", ceiling: `${CATALOG.length} demo items`, detail: "Items outside the demo catalog are held for a human, never substituted." },
   { label: "Judge edits", ceiling: `Quantity 0 to ${MAX_JUDGE_QTY}`, detail: "A judge edit simulates the customer answer for testing. It is not a customer confirmation." },
@@ -506,6 +506,292 @@ export function buildReply(order, verdict, clarifyingQuestions = []) {
   return parts.join("\n");
 }
 
+// ---------------------------------------------------------------------
+// Real voice intake core: two human listeners, one uploaded note.
+//
+// The audio file itself never reaches this code. It plays locally in
+// the browser. Listener 1 and Listener 2 each type or paste what they
+// hear, and the pure functions below extract the order fields from
+// each transcript and compare them field by field: items, quantities,
+// quoted prices, customer name, delivery address, delivery time,
+// phone and size. Agreement on every field becomes a verified ticket
+// with the evidence quote from both transcripts. Any disagreement
+// becomes one clarifying question listing the exact differing fields
+// with both values. The differing field is never guessed, averaged
+// or silently taken from one listener.
+
+export function formatBytes(bytes) {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n < 0) return "unknown size";
+  if (n < 1024) return `${Math.round(n)} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function formatDuration(seconds) {
+  const n = Number(seconds);
+  if (!Number.isFinite(n) || n < 0) return "unknown length";
+  const total = Math.round(n);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+// The full sentence around a match, used as the evidence quote for a
+// field. Nothing is shortened, so a judge can read exactly what each
+// listener typed for that field.
+export function sentenceEvidence(text, index) {
+  const source = String(text || "");
+  if (index === null || index === undefined || index < 0) return null;
+  let start = 0;
+  for (let i = Math.min(index, source.length) - 1; i >= 0; i--) {
+    if (".!?;\n".includes(source[i])) { start = i + 1; break; }
+  }
+  let end = source.length;
+  for (let i = index; i < source.length; i++) {
+    if (".!?;\n".includes(source[i])) { end = i; break; }
+  }
+  return source.slice(start, end).trim() || null;
+}
+
+const NAME_STOPWORDS = new Set([
+  "please", "send", "calling", "here", "the", "a", "an", "sorry", "hello",
+  "good", "just", "looking", "trying", "asking", "checking", "not", "sure",
+]);
+
+function extractName(text) {
+  const patterns = [
+    /(?:my name is|name is|this is|call me|i am|i'm)\s+([A-Za-z][a-z]+(?:\s+[A-Za-z][a-z]+)?)/i,
+    /(?:^|[.!?]\s+)([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s+here\b/,
+    /name\s*:\s*([A-Za-z][a-z]+(?:\s+[A-Za-z][a-z]+)?)/i,
+  ];
+  for (const pattern of patterns) {
+    const m = text.match(pattern);
+    if (!m) continue;
+    const words = m[1].trim().split(/\s+/).filter((w) => !NAME_STOPWORDS.has(w.toLowerCase()));
+    if (!words.length) continue;
+    const name = words.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+    return { value: name, evidence: sentenceEvidence(text, m.index) };
+  }
+  return { value: null, evidence: null };
+}
+
+function extractAddress(text, fallback) {
+  const m = text.match(/(?:my address is|address is|deliver to|delivery to|send (?:it |them )?to)\s+([^.;?]+)/i);
+  let value = m ? m[1] : fallback;
+  if (!value) return { value: null, evidence: null };
+  value = value.trim()
+    .replace(/\s+(?:before|by)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?.*$/i, "")
+    .replace(/\s+please\.?$/i, "")
+    .replace(/[,\s]+$/, "")
+    .trim();
+  if (!value) return { value: null, evidence: null };
+  const at = text.toLowerCase().indexOf(value.toLowerCase().slice(0, 12));
+  return { value, evidence: sentenceEvidence(text, m ? m.index : at) };
+}
+
+// Extract every order field from one listener transcript. Items and
+// quantities come from the catalog parser, quoted prices keep the
+// item named in their sentence, and name, address and time each carry
+// their evidence quote. Fields the transcript does not state come
+// back null. They are never filled in from the other listener here.
+export function extractOrderFields(transcript, catalog = CATALOG) {
+  const text = String(transcript || "").trim();
+  const order = parseOrder(text, catalog);
+  const name = extractName(text);
+  const address = extractAddress(text, order.location);
+  const timeAt = order.time ? text.toLowerCase().search(/\b(?:before|by|at)\s+\d/) : -1;
+  const phoneMatch = text.match(/(\+?234|0)[789][01]\d[\s-]?\d{3}[\s-]?\d{4}/);
+  const phoneAt = phoneMatch ? phoneMatch.index : -1;
+  const prices = order.priceMentionDetails.map((p) => ({
+    itemId: p.itemIds[0] || null,
+    itemName: p.itemIds[0] ? (catalog.find((c) => c.id === p.itemIds[0]) || {}).name : null,
+    value: p.value,
+    evidence: sentenceEvidence(text, p.position),
+  }));
+  return {
+    transcript: text,
+    name: name.value,
+    nameEvidence: name.evidence,
+    items: order.items.map((i) => ({
+      id: i.id, name: i.name, qty: i.qty,
+      unitPrice: i.unitPrice, lineTotal: i.lineTotal, evidence: i.evidence,
+    })),
+    prices,
+    address: address.value,
+    addressEvidence: address.evidence,
+    time: order.time,
+    timeEvidence: timeAt >= 0 ? sentenceEvidence(text, timeAt) : null,
+    phone: order.phone,
+    phoneEvidence: phoneAt >= 0 ? sentenceEvidence(text, phoneAt) : null,
+    size: order.size,
+    subtotal: order.subtotal,
+    payOnDelivery: order.payOnDelivery,
+    asksDeliveryFee: order.asksDeliveryFee,
+  };
+}
+
+function normaliseTime(time) {
+  return time ? String(time).toLowerCase().replace(/\s+/g, "").replace(/:00(?=(?:am|pm)?$)/, "") : null;
+}
+
+function normaliseWords(value) {
+  return value ? String(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : null;
+}
+
+const nairaText = (n) => "₦" + Number(n).toLocaleString("en-NG");
+
+// Compare two listener transcripts field by field. Returns either a
+// verified ticket (every field agrees and at least one item was
+// heard by both) or a needs_clarification result whose single
+// clarifying question lists every differing field with both values,
+// plus the fields that did agree. A hold result means both listeners
+// heard no catalog item, so there is nothing safe to ticket.
+export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) {
+  const a = extractOrderFields(transcriptA, catalog);
+  const b = extractOrderFields(transcriptB, catalog);
+  const diffs = [];
+  const agreed = [];
+
+  const scalar = (field, label, valueA, valueB, evidenceA, evidenceB, normalise, ask) => {
+    const normA = normalise(valueA);
+    const normB = normalise(valueB);
+    if (normA && normB && normA === normB) {
+      agreed.push({ field, name: label, value: valueA, evidenceA, evidenceB });
+    } else if (!normA && !normB) {
+      // Neither listener heard it. That is missing information, not a
+      // disagreement, and the ticket checks already ask for it.
+    } else {
+      diffs.push({
+        field, name: label, listenerA: valueA, listenerB: valueB,
+        evidenceA, evidenceB, question: ask(valueA, valueB),
+      });
+    }
+  };
+
+  scalar("name", "Customer name", a.name, b.name, a.nameEvidence, b.nameEvidence, normaliseWords,
+    (x, y) => x && y
+      ? `Quick check on the name for this order: is it ${x} or ${y}? The two listeners heard different names. Please reply with the right name.`
+      : `Quick check on the name for this order: is it ${x || y}? Only one listener heard a name. Please reply yes, or send the right name.`);
+
+  const byIdA = new Map(a.items.map((i) => [i.id, i]));
+  const byIdB = new Map(b.items.map((i) => [i.id, i]));
+  const ids = [...byIdA.keys(), ...[...byIdB.keys()].filter((id) => !byIdA.has(id))];
+  for (const id of ids) {
+    const itemA = byIdA.get(id);
+    const itemB = byIdB.get(id);
+    if (itemA && itemB && itemA.qty === itemB.qty) {
+      agreed.push({
+        field: "item", id, name: itemA.name, value: `${itemA.qty} x ${itemA.name}`,
+        qty: itemA.qty, evidenceA: itemA.evidence, evidenceB: itemB.evidence,
+      });
+    } else if (itemA && itemB) {
+      diffs.push({
+        field: "qty", id, name: itemA.name, listenerA: itemA.qty, listenerB: itemB.qty,
+        evidenceA: itemA.evidence, evidenceB: itemB.evidence,
+        question: `Quick check on the ${itemA.name}: is it ${itemA.qty} or ${itemB.qty}? Listener 1 heard ${itemA.qty} and Listener 2 heard ${itemB.qty}. Please reply with the number you want.`,
+      });
+    } else {
+      const heard = itemA || itemB;
+      diffs.push({
+        field: "item", id, name: heard.name,
+        listenerA: itemA ? itemA.qty : 0, listenerB: itemB ? itemB.qty : 0,
+        evidenceA: itemA ? itemA.evidence : null, evidenceB: itemB ? itemB.evidence : null,
+        question: `Quick check: did you want ${heard.qty} x ${heard.name}, or not at all? Only one listener heard it in your note. Please reply yes or no.`,
+      });
+    }
+  }
+
+  const priceMap = (fields) => {
+    const map = new Map();
+    for (const p of fields.prices) {
+      const key = p.itemId || "general";
+      if (!map.has(key)) map.set(key, { name: p.itemName, values: [], evidence: p.evidence });
+      map.get(key).values.push(p.value);
+    }
+    for (const entry of map.values()) entry.values.sort((x, y) => x - y);
+    return map;
+  };
+  const pricesA = priceMap(a);
+  const pricesB = priceMap(b);
+  for (const key of [...pricesA.keys(), ...[...pricesB.keys()].filter((k) => !pricesA.has(k))]) {
+    const entryA = pricesA.get(key);
+    const entryB = pricesB.get(key);
+    const label = (entryA && entryA.name) || (entryB && entryB.name) || "Quoted price";
+    const valuesA = entryA ? entryA.values : [];
+    const valuesB = entryB ? entryB.values : [];
+    if (JSON.stringify(valuesA) === JSON.stringify(valuesB)) {
+      agreed.push({
+        field: "price", id: key === "general" ? null : key, name: label,
+        value: valuesA.map(nairaText).join(", "),
+        evidenceA: entryA.evidence, evidenceB: entryB.evidence,
+      });
+    } else {
+      const heardA = valuesA.length ? valuesA.map(nairaText).join(", ") : "no price quoted";
+      const heardB = valuesB.length ? valuesB.map(nairaText).join(", ") : "no price quoted";
+      diffs.push({
+        field: "price", id: key === "general" ? null : key, name: label,
+        listenerA: valuesA, listenerB: valuesB,
+        evidenceA: entryA ? entryA.evidence : null, evidenceB: entryB ? entryB.evidence : null,
+        question: `Quick check on the price for ${label}: Listener 1 heard ${heardA} and Listener 2 heard ${heardB}. Which price did you quote? Please reply with the price.`,
+      });
+    }
+  }
+
+  scalar("address", "Delivery address", a.address, b.address, a.addressEvidence, b.addressEvidence, normaliseWords,
+    (x, y) => x && y
+      ? `Quick check on delivery: should it go to ${x} or to ${y}? The two listeners heard different addresses. Please reply with the right address.`
+      : `Quick check on delivery: should it go to ${x || y}? Only one listener heard an address. Please reply yes, or send the right address.`);
+  scalar("time", "Delivery time", a.time, b.time, a.timeEvidence, b.timeEvidence, normaliseTime,
+    (x, y) => x && y
+      ? `Quick check on timing: do you need it by ${x} or by ${y}? The two listeners heard different times. Please reply with the time.`
+      : `Quick check on timing: do you need it by ${x || y}? Only one listener heard a time. Please reply yes, or send the right time.`);
+  scalar("phone", "Phone number", a.phone, b.phone, a.phoneEvidence, b.phoneEvidence, normalisePhone,
+    (x, y) => x && y
+      ? `Quick check on your phone number: is it ${x} or ${y}? The two listeners heard different numbers. Please reply with the right number.`
+      : `Quick check: is ${x || y} the right phone number for delivery? Only one listener heard a number. Please reply yes, or send the right one.`);
+  scalar("size", "Size", a.size, b.size, null, null, (v) => v,
+    (x, y) => x && y
+      ? `Quick check on size: is it size ${x} or size ${y}? The two listeners heard different sizes. Please reply with the size you want.`
+      : `Quick check on size: is it size ${x || y}? Only one listener heard a size. Please reply yes, or send the right size.`);
+
+  const questions = diffs.map((d) => d.question);
+  const summaryLine = (d) => {
+    if (d.field === "qty") return `${d.name} quantity, Listener 1 heard ${d.listenerA}, Listener 2 heard ${d.listenerB}`;
+    if (d.field === "item") return `${d.name}, Listener 1 heard ${d.listenerA || "none"}, Listener 2 heard ${d.listenerB || "none"}`;
+    if (d.field === "price") return `${d.name} price, Listener 1 heard ${d.listenerA.length ? d.listenerA.map(nairaText).join(", ") : "no price"}, Listener 2 heard ${d.listenerB.length ? d.listenerB.map(nairaText).join(", ") : "no price"}`;
+    return `${d.name}, Listener 1 heard ${d.listenerA ?? "nothing"}, Listener 2 heard ${d.listenerB ?? "nothing"}`;
+  };
+  const clarifyingQuestion = diffs.length
+    ? `Quick check before we build your ticket. The two listeners heard different details on ${diffs.length} field${diffs.length === 1 ? "" : "s"}: ${diffs.map((d, i) => `(${i + 1}) ${summaryLine(d)}`).join("; ")}. Please reply with the right value for each one. We will not guess.`
+    : null;
+
+  if (!diffs.length && a.items.length) {
+    return {
+      status: "verified", agree: true, listenerA: a, listenerB: b, diffs, agreed,
+      questions, clarifyingQuestion: null,
+      ticket: {
+        name: a.name, address: a.address, time: a.time, phone: a.phone, size: a.size,
+        items: a.items.map((item) => ({
+          ...item,
+          evidenceA: item.evidence,
+          evidenceB: (byIdB.get(item.id) || {}).evidence || null,
+        })),
+        subtotal: a.subtotal,
+        evidence: {
+          name: { listenerA: a.nameEvidence, listenerB: b.nameEvidence },
+          address: { listenerA: a.addressEvidence, listenerB: b.addressEvidence },
+          time: { listenerA: a.timeEvidence, listenerB: b.timeEvidence },
+          phone: { listenerA: a.phoneEvidence, listenerB: b.phoneEvidence },
+        },
+      },
+    };
+  }
+  return {
+    status: diffs.length ? "needs_clarification" : "hold",
+    agree: diffs.length === 0, listenerA: a, listenerB: b, diffs, agreed,
+    questions, clarifyingQuestion, ticket: null,
+  };
+}
+
 // Miner scoring for the mechanism lab. Accuracy dominates, speed helps a
 // little, near duplicate answers are cut hard, and weak rounds burn a share
 // instead of paying for noise.
@@ -617,8 +903,8 @@ export function runEval(cases = EVAL_CASES) {
 }
 
 export const ROUTES = [
-  { step: "Listen", subnet: "SN64 Chutes", role: "Serverless inference turns audio into text", status: "Simulated adapter" },
-  { step: "Understand", subnet: "SN64 Chutes", role: "Second pass extracts items and quantities. Local stand in here", status: "Simulated adapter" },
+  { step: "Listen", subnet: "Your browser, then SN64 Chutes", role: "Uploaded audio plays locally. Two listeners type what they hear. Live SN64 inference is not wired", status: "Simulated adapter" },
+  { step: "Understand", subnet: "Local comparison, then SN64 Chutes", role: "Both transcripts are extracted and compared field by field here. The second subnet pass is a local stand in", status: "Simulated adapter" },
   { step: "Check", subnet: "Local verifier", role: "Catalog, price, phone and evidence checks in core.js", status: "Real, tested" },
   { step: "Remember", subnet: "SN75 Hippius", role: "Proof receipt stored so a ticket can be audited later", status: "Simulated adapter" },
 ];

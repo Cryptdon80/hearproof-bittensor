@@ -1,4 +1,4 @@
-import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, applyJudgeEdits, editedQuestions, diffKey } from "./core.js";
+import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
@@ -133,6 +133,268 @@ $("#mic").addEventListener("click", () => {
   };
   rec.onerror = () => toast("Voice input stopped. Paste a transcript instead.");
   rec.start();
+});
+
+// Real voice intake. The audio file plays locally through an object
+// URL and is decoded on device for the waveform. It is never sent to
+// a server by this page. Transcription is two human listeners typing
+// what they hear, or optional browser dictation where offered.
+const INTAKE_EXAMPLES = {
+  agree: {
+    a: "Good evening, my name is Amara Okafor. Please send two jollof rice, one chicken and three meat pies to 14 Allen Avenue, Ikeja before 7pm. Meat pie was 900 naira last time. My number is 0803 555 0142.",
+    b: "My name is Amara Okafor. I need 2 jollof rice, 1 chicken and 3 meat pies. Deliver to 14 Allen Avenue, Ikeja before 7pm. Meat pie was 900 naira. My number is 0803 555 0142.",
+  },
+  disagree: {
+    a: "Good evening, my name is Amara Okafor. Please send two jollof rice, one chicken and three meat pies to 14 Allen Avenue, Ikeja before 7pm. Meat pie was 900 naira last time. My number is 0803 555 0142.",
+    b: "My name is Amara Okafor. I need 3 jollof rice, 1 chicken and 3 meat pies. Deliver to Yaba before 8pm. Meat pie was 1200 naira. My number is 0803 555 0142.",
+  },
+};
+
+let audioObjectUrl = null;
+let audioFileFacts = "";
+const audioPlayer = $("#audio-player");
+
+function showAudioError(message) {
+  const el = $("#audio-error");
+  el.textContent = message;
+  el.hidden = !message;
+}
+
+function drawWaveform(peaks, progress) {
+  const canvas = $("#waveform");
+  const ctx = canvas.getContext("2d");
+  const { width, height } = canvas;
+  ctx.clearRect(0, 0, width, height);
+  const bars = peaks.length;
+  const barWidth = width / bars;
+  peaks.forEach((peak, i) => {
+    const h = Math.max(4, peak * (height - 14));
+    ctx.fillStyle = i / bars <= progress ? "#f5b95e" : "rgba(148,170,220,.55)";
+    ctx.beginPath();
+    ctx.roundRect(i * barWidth + 1.5, (height - h) / 2, Math.max(2, barWidth - 3), h, 3);
+    ctx.fill();
+  });
+}
+
+let waveformPeaks = null;
+async function buildWaveform(file) {
+  waveformPeaks = null;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) throw new Error("no Web Audio");
+    const ctx = new AudioCtx();
+    const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+    const data = buffer.getChannelData(0);
+    const bars = 72;
+    const block = Math.floor(data.length / bars) || 1;
+    waveformPeaks = Array.from({ length: bars }, (_, i) => {
+      let peak = 0;
+      for (let j = 0; j < block; j += Math.max(1, Math.floor(block / 200))) {
+        peak = Math.max(peak, Math.abs(data[i * block + j] || 0));
+      }
+      return Math.min(1, peak * 1.15);
+    });
+    drawWaveform(waveformPeaks, 0);
+    $("#audio-note").textContent = "Playing locally in your browser. Tap the waveform to move through the note.";
+    ctx.close();
+  } catch (e) {
+    $("#audio-note").textContent = "Waveform unavailable for this format in this browser. The player and progress bar still work, and the file still stays on this device.";
+  }
+}
+
+$("#audio-file").addEventListener("change", (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const looksAudio = (file.type && file.type.startsWith("audio/"))
+    || /\.(mp3|m4a|ogg|oga|wav|webm|opus|aac|flac)$/i.test(file.name);
+  if (!looksAudio) {
+    showAudioError(`"${file.name}" does not look like an audio file. Choose the voice note file, for example an MP3, M4A, OGG or WAV.`);
+    return;
+  }
+  showAudioError("");
+  if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+  audioObjectUrl = URL.createObjectURL(file);
+  audioFileFacts = formatBytes(file.size);
+  $("#audio-name").textContent = file.name;
+  $("#audio-facts").textContent = audioFileFacts;
+  $("#audio-duration").textContent = "loading length";
+  $("#audio-current").textContent = "0:00";
+  $("#audio-progress-bar").style.width = "0%";
+  $("#audio-box").hidden = false;
+  audioPlayer.src = audioObjectUrl;
+  buildWaveform(file);
+});
+
+audioPlayer.addEventListener("loadedmetadata", () => {
+  $("#audio-duration").textContent = formatDuration(audioPlayer.duration);
+  $("#audio-facts").textContent = `${audioFileFacts} · ${formatDuration(audioPlayer.duration)}`;
+});
+audioPlayer.addEventListener("timeupdate", () => {
+  const ratio = audioPlayer.duration ? audioPlayer.currentTime / audioPlayer.duration : 0;
+  $("#audio-current").textContent = formatDuration(audioPlayer.currentTime);
+  $("#audio-progress-bar").style.width = `${Math.min(100, ratio * 100)}%`;
+  if (waveformPeaks) drawWaveform(waveformPeaks, ratio);
+});
+audioPlayer.addEventListener("error", () => {
+  if (audioPlayer.src) showAudioError("This browser could not play that file. Try saving the voice note as MP3, M4A, OGG or WAV, then choose it again.");
+});
+$("#waveform").addEventListener("click", (event) => {
+  if (!audioPlayer.duration) return;
+  const rect = event.currentTarget.getBoundingClientRect();
+  audioPlayer.currentTime = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) * audioPlayer.duration;
+});
+
+// Optional live dictation, browser dependent. Manual typing is the
+// fallback and is never blocked by this.
+const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+document.querySelectorAll("[data-dictate]").forEach((btn) => {
+  if (!SpeechRecognitionCtor) {
+    btn.disabled = true;
+    btn.textContent = "Dictation unavailable in this browser, type instead";
+    return;
+  }
+  btn.addEventListener("click", () => {
+    const target = document.getElementById(btn.dataset.dictate);
+    const rec = new SpeechRecognitionCtor();
+    rec.lang = "en-NG";
+    rec.interimResults = false;
+    const original = btn.textContent;
+    btn.textContent = "Listening, say what you heard in the note";
+    btn.disabled = true;
+    rec.onresult = (e) => {
+      const text = e.results[0][0].transcript.trim();
+      target.value = target.value.trim() ? `${target.value.trim()} ${text}` : text;
+      target.focus();
+    };
+    rec.onerror = () => toast("Dictation stopped. Type or paste the transcript instead.");
+    rec.onend = () => { btn.textContent = original; btn.disabled = false; };
+    rec.start();
+  });
+});
+if (!SpeechRecognitionCtor) {
+  $("#dictate-note").textContent = "This browser offers no Web Speech API dictation, so both transcript boxes are manual here. Type or paste what each listener hears.";
+}
+
+function diffDisplay(diff, side) {
+  const value = side === "a" ? diff.listenerA : diff.listenerB;
+  if (diff.field === "qty" || diff.field === "item") return value ? `${value} x ${diff.name}` : "not heard";
+  if (diff.field === "price") return value && value.length ? value.map(naira).join(", ") : "no price quoted";
+  if (diff.field === "size") return value ? `size ${value}` : "not heard";
+  return value ? String(value) : "not heard";
+}
+
+let lastComparison = null;
+function renderIntakeResult(result) {
+  lastComparison = result;
+  const box = $("#intake-result");
+  if (result.status === "verified") {
+    const t = result.ticket;
+    const stale = result.listenerA.prices
+      .filter((p) => p.itemId)
+      .map((p) => ({ quoted: p, item: t.items.find((i) => i.id === p.itemId) }))
+      .filter(({ quoted, item }) => item && quoted.value !== item.unitPrice);
+    const facts = [
+      t.name ? `Name: ${esc(t.name)}` : null,
+      t.address ? `Delivery: ${esc(t.address)}` : null,
+      t.time ? `Time: ${esc(t.time)}` : null,
+      t.phone ? `Phone: ${esc(t.phone)}` : null,
+      t.size ? `Size: ${esc(t.size)}` : null,
+    ].filter(Boolean).map((f) => `<span class="chip">${f}</span>`).join(" ");
+    box.innerHTML = `
+      <div class="intake-verdict verified">
+        <span class="v-label">Verified ticket, both listeners agree</span>
+        <h4>Every field matched</h4>
+        <p>Items, quantities, quoted prices, name, address and time agree across both transcripts. Verified means the two transcripts agree. It does not mean a subnet transcribed the audio. SN64 and SN75 adapters stay simulated.</p>
+      </div>
+      <div class="intake-ticket">
+        ${t.items.map((i) => `<div class="line-item">
+          <div class="line-main"><strong>${i.qty} x ${esc(i.name)}</strong>
+          <small class="evidence">Listener 1: “${esc(i.evidenceA || "")}”</small>
+          <small class="evidence">Listener 2: “${esc(i.evidenceB || "")}”</small>
+          <small>${naira(i.unitPrice)} each, demo catalog</small></div>
+          <span class="amount">${naira(i.lineTotal)}</span></div>`).join("")}
+        <div class="total"><span>Subtotal</span><span>${naira(t.subtotal)}</span></div>
+        <p class="fine">Delivery fee is not included. HearProof never invents a fee the note did not settle.</p>
+        <div class="meta" style="display:flex;gap:8px;flex-wrap:wrap">${facts}</div>
+        ${stale.map(({ quoted, item }) => `<div class="flag"><svg viewBox="0 0 24 24"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4m0 3v.5"/></svg><span>Both listeners heard ${naira(quoted.value)} quoted for ${esc(item.name)}. The demo catalog price is ${naira(item.unitPrice)}. Confirm the price with the customer before dispatch.</span></div>`).join("")}
+      </div>
+      <div class="row">
+        <button class="btn primary" id="intake-open-ticket" type="button">Open as ticket</button>
+        <button class="btn ghost" id="intake-copy" type="button">Copy ticket summary</button>
+      </div>`;
+    $("#intake-open-ticket").addEventListener("click", () => run($("#listener-a").value.trim(), "Uploaded voice note, two listener transcripts agree"));
+    $("#intake-copy").addEventListener("click", async () => {
+      const summary = [
+        t.name ? `Name: ${t.name}` : null,
+        ...t.items.map((i) => `${i.qty} x ${i.name} = ${naira(i.lineTotal)}`),
+        `Subtotal: ${naira(t.subtotal)} (delivery fee not included yet).`,
+        t.address ? `Delivery to: ${t.address}.` : null,
+        t.time ? `Time: ${t.time}.` : null,
+        t.phone ? `Phone: ${t.phone}.` : null,
+      ].filter(Boolean).join("\n");
+      try { await navigator.clipboard.writeText(summary); toast("Ticket summary copied."); }
+      catch { toast("Copy blocked by the browser. Long press the ticket to copy it."); }
+    });
+    return;
+  }
+  if (result.status === "needs_clarification") {
+    box.innerHTML = `
+      <div class="intake-verdict needs_clarification">
+        <span class="v-label">No ticket yet, listeners disagree</span>
+        <h4>Ask one clarifying question</h4>
+        <p>${result.diffs.length} field${result.diffs.length === 1 ? "" : "s"} differ between the two transcripts. No verified ticket is issued and nothing is guessed. Send the question below, then compare again with the settled values.</p>
+      </div>
+      ${result.diffs.map((d) => `<div class="field-diff">
+        <h4>${esc(d.name)}${d.field === "qty" ? " quantity" : d.field === "price" ? " price" : ""}</h4>
+        <div class="diff-readings">
+          <span><small>Listener 1 heard</small><strong>${esc(diffDisplay(d, "a"))}</strong></span>
+          <span><small>Listener 2 heard</small><strong>${esc(diffDisplay(d, "b"))}</strong></span>
+        </div>
+        ${d.evidenceA ? `<p class="evidence">Listener 1: “${esc(d.evidenceA)}”</p>` : ""}
+        ${d.evidenceB ? `<p class="evidence">Listener 2: “${esc(d.evidenceB)}”</p>` : ""}
+      </div>`).join("")}
+      <p class="question" id="intake-question">${esc(result.clarifyingQuestion)}</p>
+      ${result.agreed.length ? `<div class="agreed-list"><h4>Both listeners agreed on</h4>${result.agreed.map((f) => `<p><strong>${esc(f.name)}:</strong> ${esc(f.value)}</p>`).join("")}</div>` : ""}
+      <div class="row">
+        <button class="btn primary" id="intake-copy-question" type="button">Copy clarifying question</button>
+      </div>
+      <p class="fine">Copy, paste into WhatsApp, send it yourself. Nothing auto sends.</p>`;
+    $("#intake-copy-question").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("#intake-question").textContent); toast("Clarifying question copied. Paste it into WhatsApp."); }
+      catch { toast("Copy blocked by the browser. Long press the question to copy it."); }
+    });
+    return;
+  }
+  box.innerHTML = `
+    <div class="intake-verdict hold">
+      <span class="v-label">Hold this one</span>
+      <h4>No catalog item heard by both listeners</h4>
+      <p>Both transcripts agree, but neither names an item in the 7 item demo catalog, so there is nothing safe to ticket. Ask the customer what they want, or check the item is in your catalog. Nothing is substituted.</p>
+    </div>`;
+}
+
+function compareListeners() {
+  const a = $("#listener-a").value.trim();
+  const b = $("#listener-b").value.trim();
+  if (!a || !b) {
+    toast("Both listener transcripts are needed. One transcript cannot verify itself.");
+    (!a ? $("#listener-a") : $("#listener-b")).focus();
+    return null;
+  }
+  const result = compareTranscripts(a, b);
+  renderIntakeResult(result);
+  return result;
+}
+$("#compare-listeners").addEventListener("click", compareListeners);
+$("#example-agree").addEventListener("click", () => {
+  $("#listener-a").value = INTAKE_EXAMPLES.agree.a;
+  $("#listener-b").value = INTAKE_EXAMPLES.agree.b;
+  compareListeners();
+});
+$("#example-disagree").addEventListener("click", () => {
+  $("#listener-a").value = INTAKE_EXAMPLES.disagree.a;
+  $("#listener-b").value = INTAKE_EXAMPLES.disagree.b;
+  compareListeners();
 });
 
 function run(transcript, fromLabel) {
@@ -508,3 +770,16 @@ const demo = SAMPLES.find((s) => s.id === params.get("demo"));
 if (demo) { run(demo.transcript, `${demo.from} · ${demo.channel} · ${demo.seconds} seconds`); applyDeepLinkAnswer(); }
 else if (params.get("q")) { run(params.get("q"), "Transcript from link"); applyDeepLinkAnswer(); }
 else if (params.get("view")) show(params.get("view"));
+
+// Intake deep links for judges and screenshots, for example
+// ?intake=disagree loads both example transcripts and compares them,
+// ?focus=voice scrolls straight to the voice intake card.
+const intakeParam = params.get("intake");
+if (intakeParam === "agree" || intakeParam === "disagree") {
+  $("#listener-a").value = INTAKE_EXAMPLES[intakeParam].a;
+  $("#listener-b").value = INTAKE_EXAMPLES[intakeParam].b;
+  compareListeners();
+  setTimeout(() => $("#intake-result").scrollIntoView({ block: "start" }), 60);
+} else if (params.get("focus") === "voice") {
+  setTimeout(() => $("#voice-intake").scrollIntoView({ block: "start" }), 60);
+}

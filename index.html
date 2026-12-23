@@ -76,11 +76,11 @@
       </svg>
       <div class="cine-copy">
         <div class="dash-top">
-          <span class="status-pill"><span class="pulse" aria-hidden="true"></span>Bittensor Track 3, simulated subnets</span>
+          <span class="status-pill"><span class="pulse" aria-hidden="true"></span>Real local voice intake, simulated subnets</span>
         </div>
         <p class="eyebrow">For shops that sell by voice note</p>
         <h1>Voice notes in.<br><span class="grad">Verified tickets out.</span></h1>
-        <p class="lede">Two independent passes read every note. Where they agree, you get an order ticket. Where they disagree, you get a question, not a guess.</p>
+        <p class="lede">Upload a voice note and play it here. Two listeners type what they hear. Where they agree, you get a verified ticket. Where they disagree, you get a question, not a guess.</p>
         <div class="hero-stats">
           <div><strong id="stat-ready">0</strong><span>tickets ready</span></div>
           <div><strong id="stat-ask">0</strong><span>need one check</span></div>
@@ -117,7 +117,7 @@
     </div>
 
     <div class="quick-actions" aria-label="Quick actions">
-      <button type="button" data-scroll="samples-head">
+      <button type="button" data-scroll="voice-intake">
         <span class="qa-icon"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>
         <span>New ticket</span>
       </button>
@@ -135,8 +135,62 @@
       </button>
     </div>
 
+    <div class="section-head" id="voice-intake">
+      <h2>Your voice note, two listeners</h2>
+      <p>Upload the audio, play it here, and let two people type what they hear.</p>
+    </div>
+    <div class="card intake-card">
+      <div class="card-head">
+        <span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>
+        <div><h3>1. Add the voice note</h3><p>The file stays in this browser. Nothing is uploaded to a server.</p></div>
+      </div>
+      <label class="file-pick" for="audio-file">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>
+        <span>Choose audio file</span>
+      </label>
+      <input class="sr" id="audio-file" type="file" accept="audio/*,.mp3,.m4a,.ogg,.oga,.wav,.webm,.opus,.aac,.flac">
+      <p class="fine">MP3, M4A, OGG, WAV and other formats your browser can play. A WhatsApp voice note saved to your phone works.</p>
+      <div class="audio-box" id="audio-box" hidden>
+        <div class="audio-meta">
+          <strong id="audio-name"></strong>
+          <span id="audio-facts"></span>
+        </div>
+        <canvas id="waveform" width="640" height="96" aria-label="Waveform of the uploaded voice note. Tap to move through the note."></canvas>
+        <div class="audio-progress" aria-hidden="true"><span id="audio-progress-bar"></span></div>
+        <div class="audio-times"><span id="audio-current">0:00</span><span id="audio-duration">unknown length</span></div>
+        <audio id="audio-player" controls preload="metadata"></audio>
+        <p class="fine" id="audio-note">Playing locally in your browser.</p>
+      </div>
+      <p class="intake-error" id="audio-error" role="alert" hidden></p>
+
+      <h3 class="intake-step">2. Two listeners type what they hear</h3>
+      <p class="fine">Listener 2 should type without reading Listener 1. That independence is the whole check. Include the name, items, quantities, any price quoted, address and time, exactly as heard.</p>
+      <label class="listener-field" for="listener-a"><span>Listener 1 transcript</span>
+        <textarea id="listener-a" rows="4" placeholder="Example: My name is Amara Okafor. Please send two jollof rice and one chicken to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142."></textarea></label>
+      <div class="row">
+        <button class="btn ghost dictate" type="button" data-dictate="listener-a">Dictate Listener 1, browser dependent</button>
+      </div>
+      <label class="listener-field" for="listener-b"><span>Listener 2 transcript</span>
+        <textarea id="listener-b" rows="4" placeholder="Type the same note again, from listening, not from copying Listener 1."></textarea></label>
+      <div class="row">
+        <button class="btn ghost dictate" type="button" data-dictate="listener-b">Dictate Listener 2, browser dependent</button>
+      </div>
+      <p class="fine" id="dictate-note">Dictation uses the Web Speech API only where your browser offers it, and accuracy is the browser's, not HearProof's. If the button is unavailable, type or paste instead. Manual typing always works.</p>
+
+      <h3 class="intake-step">3. Compare field by field</h3>
+      <p class="fine">Items, quantities, quoted prices, name, address, time, phone and size are extracted from each transcript and compared. Agreement becomes a verified ticket with evidence quotes from both listeners. Any disagreement becomes one clarifying question listing the exact differing fields. Nothing is guessed.</p>
+      <div class="row">
+        <button class="btn primary" id="compare-listeners" type="button">Compare both transcripts</button>
+      </div>
+      <div class="row example-row">
+        <button class="btn ghost" id="example-agree" type="button">Load agreeing example</button>
+        <button class="btn ghost" id="example-disagree" type="button">Load disagreeing example</button>
+      </div>
+      <div id="intake-result" aria-live="polite"></div>
+    </div>
+
     <div class="section-head" id="samples-head">
-      <h2>Try a customer note</h2>
+      <h2>Or try a sample note</h2>
       <p>Tap one. Watch it become a ticket.</p>
     </div>
     <div id="samples" class="samples"></div>
@@ -150,21 +204,64 @@
       <textarea id="custom" rows="3" placeholder="Example: Please send two zobo and one meat pie to Surulere. My number is 0803 555 0142."></textarea>
       <div class="row">
         <button class="btn primary" id="parse-custom" type="button">Make my ticket</button>
-        <button class="btn ghost" id="mic" type="button">Use my voice</button>
+        <button class="btn ghost" id="mic" type="button">Dictate, browser dependent</button>
       </div>
-      <p class="fine" id="mic-note">Voice input uses your browser speech service when it offers one. Nothing is uploaded by this prototype.</p>
+      <p class="fine" id="mic-note">Dictation uses the Web Speech API only where your browser offers it, and some browsers send dictation audio to their own speech service. Typing or pasting always works.</p>
     </div>
 
-    <div class="card honesty">
+    <div class="card honesty" id="whats-real">
       <h3>What is real here, and what is not</h3>
+      <div class="real-table-wrap">
+      <table class="real-table">
+        <thead><tr><th scope="col">Capability</th><th scope="col">Status</th><th scope="col">Detail</th></tr></thead>
+        <tbody>
+          <tr><td>Audio upload, playback, waveform, duration and size</td><td><span class="chip">Real now</span></td><td>Runs locally in your browser. The file is never uploaded to a server by this page.</td></tr>
+          <tr><td>Two listener transcripts compared field by field</td><td><span class="chip">Real now</span></td><td>Items, quantities, quoted prices, name, address, time, phone and size are extracted from each transcript. Agreement makes a verified ticket with evidence quotes. Disagreement makes a clarifying question naming the exact fields.</td></tr>
+          <tr><td>Order extraction and catalog price checks</td><td><span class="chip">Real now</span></td><td>Rule based parser in core.js, tested. It knows the 7 item demo catalog. Items outside it are held for a human, never substituted.</td></tr>
+          <tr><td>Live dictation into a transcript box</td><td><span class="chip warn">Browser dependent</span></td><td>Uses the Web Speech API only where the browser offers it. Some browsers send dictation audio to their own speech service. Manual typing is the fallback and always works.</td></tr>
+          <tr><td>SN64 Chutes inference adapter</td><td><span class="chip warn">Simulated</span></td><td>No live call, key, wallet or endpoint is wired. The local comparison above is the stand in. Nothing here claims a live subnet result.</td></tr>
+          <tr><td>SN75 Hippius receipt storage</td><td><span class="chip warn">Simulated</span></td><td>The receipt fingerprint is a local checksum today, not an on chain record.</td></tr>
+          <tr><td>Live subnet keys, wallet and testnet registration</td><td><span class="chip warn">Owner step</span></td><td>Needs the owner present. No spending, KYC or wallet step has been done.</td></tr>
+          <tr><td>WhatsApp sending</td><td><span class="chip warn">Owner step</span></td><td>Not connected. Replies are copy and paste, approved by a person every time. Nothing auto sends.</td></tr>
+          <tr><td>Your real shop catalog</td><td><span class="chip warn">Owner step</span></td><td>The demo catalog has 7 items. A real shop needs its own catalog import before live use.</td></tr>
+        </tbody>
+      </table>
+      </div>
       <ul>
-        <li><strong>Real:</strong> parsing, a second local reading, disagreement questions, catalog price checks, full evidence, confidence, reply drafting, the miner scoring lab and a 20 case synthetic eval. All tested.</li>
-        <li><strong>Simulated:</strong> subnet calls. SN64 and SN75 adapters are labelled simulated until live keys and endpoints are wired with the owner present. The second pass here is a local stand in for that adapter.</li>
         <li><strong>Synthetic:</strong> the eval cases in the menu were written and labelled for this prototype. They are not customer notes and the score is not a real world accuracy claim.</li>
-        <li><strong>Simulated ceilings:</strong> checked score capped at 90 percent while subnet passes are simulated, 0 live subnet calls, 0 real audio notes processed, 7 demo catalog items. The full ceiling list sits on every ticket and receipt.</li>
+        <li><strong>Simulated ceilings:</strong> checked score capped at 90 percent while subnet passes are simulated, 0 live subnet calls, transcription manual or browser dependent, 7 demo catalog items. The full ceiling list sits on every ticket and receipt.</li>
         <li><strong>Judge path:</strong> on a disagreement you can edit the clarifying question, type the answer, change ticket lines and re-verify. That simulates the customer answer for testing. It is not a customer confirmation.</li>
         <li><strong>Never:</strong> auto sending to a customer. A person approves every reply.</li>
       </ul>
+    </div>
+
+    <div class="card faq" id="faq">
+      <h3>Questions, answered plainly</h3>
+      <details><summary>Does my customer's audio leave this phone?</summary>
+        <p>Not through this page. The uploaded file plays locally in your browser and the waveform is drawn on your device. The one exception is optional dictation: some browsers send dictation audio to their own speech service. That is why the button says browser dependent, and typing always works instead.</p></details>
+      <details><summary>Why two listeners instead of one transcript?</summary>
+        <p>One transcript can be wrong with nothing to catch it. Two independent transcripts turn mistakes into visible disagreements. Where both listeners heard the same items, quantities, prices, name, address and time, the ticket is verified against both. Where they differ, you ask the customer one exact question instead of dispatching a guess.</p></details>
+      <details><summary>What happens when the listeners disagree?</summary>
+        <p>No verified ticket is issued. You get the list of exact differing fields, what each listener heard, the evidence quote from each transcript, and one clarifying question you can copy to the customer. Fields both listeners agreed on are shown separately. Nothing is averaged or picked for you.</p></details>
+      <details><summary>Are the Bittensor subnets live?</summary>
+        <p>No. SN64 Chutes and SN75 Hippius are simulated adapters in this prototype, labelled simulated everywhere they appear. There is no live subnet call, API key, wallet or testnet registration. Wiring those is an owner step, listed in the table above.</p></details>
+      <details><summary>Which items does it recognise?</summary>
+        <p>The 7 item demo catalog: jollof rice plate, grilled chicken, meat pie, zobo drink, Ankara two piece, running sneakers and vitamin C serum, with demo prices. A note about anything else is held for a human instead of being matched to the nearest item.</p></details>
+      <details><summary>Does it message the customer for me?</summary>
+        <p>No. HearProof drafts the reply or the clarifying question. You copy it, paste it into WhatsApp and send it yourself. Connecting an official WhatsApp number is an owner step.</p></details>
+    </div>
+
+    <div class="card roadmap" id="roadmap">
+      <h3>Roadmap, in order</h3>
+      <ol>
+        <li><strong>Now, real:</strong> local audio intake with waveform, two listener transcripts, field by field comparison, verified tickets with evidence, disagreement questions, judge edits and the synthetic eval.</li>
+        <li><strong>Next, owner step:</strong> wire the SN64 Chutes adapter with the owner's keys so a subnet pass can transcribe and extract alongside the human listeners, still labelled by source on every field.</li>
+        <li><strong>Then:</strong> store proof receipts through SN75 Hippius so a ticket can be audited later, replacing the local checksum.</li>
+        <li><strong>Then:</strong> real catalog import per shop, with the owner's own items and prices replacing the 7 item demo catalog.</li>
+        <li><strong>Then, owner step:</strong> connect the shop's official WhatsApp number so approved replies can be sent from the ticket, with a person still approving every send.</li>
+        <li><strong>Ongoing:</strong> grow the labelled eval with consented real notes, including Pidgin and other languages, and publish the misses next to the score.</li>
+      </ol>
+      <p class="fine">No dates are promised here. Each step after the first needs the owner, keys or consent that this prototype does not have yet.</p>
     </div>
   </section>
 
