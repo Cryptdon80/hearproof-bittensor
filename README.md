@@ -18,10 +18,13 @@ No build step, no dependencies, no keys, no wallet. It is plain HTML, CSS and Ja
 
 ## What works today
 
+- Clean list menu: search and New ticket and voice actions on top, modern icon left, one word per row, no menu copy. Search filters the list and Enter opens the first match.
 - Three sample voice notes that parse into tickets in one tap.
 - Paste any transcript, or use browser speech input where the browser offers it.
 - Catalog matching with quantities, unit prices and the full heard evidence clause per line, wrapped in full in the UI with no ellipsis or clipping.
 - A second local reading of every note, using a different quantity strategy, as the stand in for the simulated SN64 adapter. When the two readings disagree, the ticket and the reply ask a specific question naming the item or field and both values, such as "is it 1 or 2", never a generic confirmation.
+- An editable judge path on disagreement: edit the clarifying question wording, type the clarifying answer as a customer would reply (a number, a number word, yes, no, a phone, a size, a time, or an area), pick Pass A or Pass B, change ticket line quantities (0 removes a line), or fix phone, area, size and time, then press Re-verify. Every check reruns, so a stale price still asks first. Invalid answers change nothing. Every edit is logged as a judge edit that simulates the customer answer, never as a customer confirmation, and Reset restores the original two readings. Judge deep link example: `?q=Please%20send%20jollof%20rice%20x2%20to%20Ikeja.%20My%20number%20is%200803%20555%200142.&answer=jollof:2`
+- Honest simulated ceilings on every ticket and receipt: checked score capped at 90 percent while subnet passes are simulated (raw local checks shown beside it, and it is not a probability), 0 live subnet calls, 0 real audio notes processed, 20 synthetic eval cases, 7 demo catalog items, judge quantity ceiling 0 to 99, 0 auto sent replies.
 - Checks for missing phone, missing delivery area, unknown delivery fee and stale prices quoted by the customer.
 - A 20 case synthetic labelled eval in the hamburger menu. Current score is 17 of 20 exact, 85 percent, with item accuracy 85 percent and verdict accuracy 100 percent on that synthetic set. The three misses stay listed on the page.
 - Three verdicts: ready to confirm, ask one thing first, hold this one.
@@ -47,7 +50,7 @@ Track 3 rewards product relevance, effective use of subnets, creativity, technic
 
 - `index.html`, `styles.css`, `app.js`: the mobile first app.
 - `core.js`: parsing, verification, reply drafting, miner scoring, samples and routes. Pure and tested.
-- `tests/core.test.mjs`: 16 tests, run with `npm test`.
+- `tests/core.test.mjs`: 24 tests, run with `npm test`.
 - `RESEARCH.md`, `PITCH.md`, `DEMO-SCRIPT.md`: research, pitch and demo plan.
 - `CHANGELOG.md`, `IDEAS.md`, `LESSONS.md`: build log and next steps.
 

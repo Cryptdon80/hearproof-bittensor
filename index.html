@@ -25,15 +25,26 @@
 </header>
 
 <div class="menu-panel" id="menu-panel" hidden>
+  <div class="menu-top">
+    <label class="menu-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <span class="sr">Search menu</span>
+      <input id="menu-search" type="search" placeholder="Search" autocomplete="off" enterkeyhint="go">
+    </label>
+    <div class="menu-actions">
+      <button type="button" id="menu-new" aria-label="New ticket" title="New ticket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" id="menu-voice" aria-label="Use my voice" title="Use my voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+    </div>
+  </div>
   <nav aria-label="Menu">
-    <button type="button" data-goto="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg><span>Home</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button type="button" data-goto="ticket"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg><span>Ticket</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button type="button" data-goto="verify"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg><span>Verify</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button type="button" data-goto="receipt"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg><span>Receipt</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button type="button" data-goto="lab"><svg viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v5.2L5 18.6A1.9 1.9 0 0 0 6.7 21h10.6a1.9 1.9 0 0 0 1.7-2.4L13.5 8.7V3.5"/><path d="M7.8 15h8.4"/></svg><span>Mechanism lab</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button type="button" data-goto="eval"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V6M17 20v-9"/></svg><span>Synthetic eval</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="home" data-search="home inbox notes start"><span class="menu-icon tone-home" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg></span><span class="menu-word">Home</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="ticket" data-search="ticket order orders"><span class="menu-icon tone-ticket" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg></span><span class="menu-word">Ticket</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="verify" data-search="verify check evidence proof"><span class="menu-icon tone-verify" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span><span class="menu-word">Verify</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="receipt" data-search="receipt proof fingerprint"><span class="menu-icon tone-receipt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg></span><span class="menu-word">Receipt</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="lab" data-search="mechanism lab miners scoring"><span class="menu-icon tone-lab" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v5.2L5 18.6A1.9 1.9 0 0 0 6.7 21h10.6a1.9 1.9 0 0 0 1.7-2.4L13.5 8.7V3.5"/><path d="M7.8 15h8.4"/></svg></span><span class="menu-word">Mechanism lab</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="eval" data-search="synthetic eval score cases"><span class="menu-icon tone-eval" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V6M17 20v-9"/></svg></span><span class="menu-word">Synthetic eval</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </nav>
-  <p class="menu-foot">Bittensor Global Hackathon, Track 3. Subnet calls are simulated in this prototype.</p>
+  <p class="menu-empty" id="menu-empty" hidden>No matches</p>
 </div>
 
 <main>
@@ -154,6 +165,8 @@
         <li><strong>Real:</strong> parsing, a second local reading, disagreement questions, catalog price checks, full evidence, confidence, reply drafting, the miner scoring lab and a 20 case synthetic eval. All tested.</li>
         <li><strong>Simulated:</strong> subnet calls. SN64 and SN75 adapters are labelled simulated until live keys and endpoints are wired with the owner present. The second pass here is a local stand in for that adapter.</li>
         <li><strong>Synthetic:</strong> the eval cases in the menu were written and labelled for this prototype. They are not customer notes and the score is not a real world accuracy claim.</li>
+        <li><strong>Simulated ceilings:</strong> checked score capped at 90 percent while subnet passes are simulated, 0 live subnet calls, 0 real audio notes processed, 7 demo catalog items. The full ceiling list sits on every ticket and receipt.</li>
+        <li><strong>Judge path:</strong> on a disagreement you can edit the clarifying question, type the answer, change ticket lines and re-verify. That simulates the customer answer for testing. It is not a customer confirmation.</li>
         <li><strong>Never:</strong> auto sending to a customer. A person approves every reply.</li>
       </ul>
     </div>

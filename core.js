@@ -252,6 +252,196 @@ export function comparePasses(passA, passB) {
   return { agree: diffs.length === 0, diffs, questions, clarifyingQuestion: questions[0] || null };
 }
 
+// Honest simulated ceilings. These are hard limits of this prototype,
+// stated as ceilings so no screen can imply more than was really done.
+// The checked score is a count of local checks that passed, not a
+// probability, and while both subnet passes are simulated it is capped
+// below 100 on purpose. A perfect local score still is not live proof.
+export const SIMULATED_CONFIDENCE_CEILING = 90;
+export const MAX_JUDGE_QTY = 99;
+export const SIMULATED_CEILINGS = [
+  { label: "Checked score", ceiling: `Capped at ${SIMULATED_CONFIDENCE_CEILING} percent`, detail: "Local checks only, not a probability. Simulated passes cannot support a 100 percent claim." },
+  { label: "Live subnet calls", ceiling: "0", detail: "SN64 Chutes and SN75 Hippius are simulated adapters. No key, wallet, testnet registration or live call exists here." },
+  { label: "Real audio processed", ceiling: "0 notes", detail: "Samples are transcripts. Real audio needs the live inference adapter or a speech service." },
+  { label: "Eval claim", ceiling: "20 synthetic cases", detail: "Written and labelled for this prototype. Not customer data and not a real world accuracy claim." },
+  { label: "Catalog", ceiling: `${CATALOG.length} demo items`, detail: "Items outside the demo catalog are held for a human, never substituted." },
+  { label: "Judge edits", ceiling: `Quantity 0 to ${MAX_JUDGE_QTY}`, detail: "A judge edit simulates the customer answer for testing. It is not a customer confirmation." },
+  { label: "Auto sent replies", ceiling: "0", detail: "A person copies and sends every reply. Nothing sends itself." },
+];
+
+export function diffKey(diff) {
+  return diff.id ? `${diff.field}:${diff.id}` : diff.field;
+}
+
+const ANSWER_WORDS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+function answerNumber(raw) {
+  const text = String(raw || "").trim().toLowerCase();
+  const digit = text.match(/\d{1,3}/);
+  if (digit) return Number(digit[0]);
+  for (const token of text.split(/[^a-z]+/).filter(Boolean)) {
+    if (token in ANSWER_WORDS) return ANSWER_WORDS[token];
+  }
+  return null;
+}
+
+// Parse one clarifying answer the way a customer might reply: "2",
+// "two please", "yes", "no", "size 14", a phone number, a time, or a
+// delivery area in plain words. Anything unreadable is an error, never
+// a guess, so a bad answer leaves the ticket exactly as it was.
+export function parseClarifyingAnswer(diff, raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return { ok: false, error: `No answer entered for ${diff.name}.` };
+  const lower = text.toLowerCase();
+  if (diff.field === "qty" || diff.field === "item") {
+    if (/^(no|none|not at all|remove|drop it)\b/.test(lower)) return { ok: true, value: 0 };
+    if (/^(yes|keep|include|add it)\b/.test(lower)) {
+      return { ok: true, value: Math.max(Number(diff.passA) || 0, Number(diff.passB) || 0) };
+    }
+    const qty = answerNumber(text);
+    if (qty === null) return { ok: false, error: `Answer for ${diff.name} must be a number, yes, or no. Got "${text}".` };
+    if (qty > MAX_JUDGE_QTY) return { ok: false, error: `Quantity for ${diff.name} is capped at ${MAX_JUDGE_QTY}. Got ${qty}.` };
+    return { ok: true, value: qty };
+  }
+  if (diff.field === "phone") {
+    if (/^yes\b/.test(lower)) return { ok: true, value: diff.passA || diff.passB };
+    const digits = text.replace(/[\s-]/g, "");
+    if (!/^(\+?234|0)[789][01]\d{8}$/.test(digits)) {
+      return { ok: false, error: `Phone answer must be a full Nigerian number. Got "${text}".` };
+    }
+    return { ok: true, value: digits };
+  }
+  if (diff.field === "size") {
+    const size = text.match(/\d{1,2}/);
+    if (!size) return { ok: false, error: `Size answer must contain a size number. Got "${text}".` };
+    return { ok: true, value: size[0] };
+  }
+  if (diff.field === "time") {
+    const time = lower.match(/\d{1,2}(?::\d{2})?\s*(?:am|pm)?/);
+    if (!time) return { ok: false, error: `Time answer must contain a time. Got "${text}".` };
+    return { ok: true, value: time[0].replace(/\s+/g, "") };
+  }
+  if (diff.field === "location") {
+    if (text.length < 2) return { ok: false, error: "Delivery area answer is too short to use." };
+    return { ok: true, value: text };
+  }
+  return { ok: false, error: `No answer parser for field ${diff.field}.` };
+}
+
+function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+function setLine(pass, other, id, qty) {
+  const product = CATALOG.find((c) => c.id === id);
+  const existing = pass.items.find((i) => i.id === id);
+  const reference = existing || other.items.find((i) => i.id === id);
+  pass.items = pass.items.filter((i) => i.id !== id);
+  if (qty > 0) {
+    pass.items.push({
+      id, name: product.name, qty,
+      position: reference ? reference.position : 999,
+      unitPrice: product.price, lineTotal: qty * product.price,
+      evidence: reference ? reference.evidence : "Judge added line, no heard evidence in the note.",
+      judgeEdited: true,
+    });
+  }
+  pass.items.sort((a, b) => a.position - b.position);
+  pass.subtotal = pass.items.reduce((sum, i) => sum + i.lineTotal, 0);
+}
+
+// Questions actually shown and sent: the generated specific question,
+// or the judge edited wording when one was supplied for that diff.
+export function editedQuestions(diffs, overrides = {}) {
+  return (diffs || []).map((d) => {
+    const edited = overrides[diffKey(d)];
+    return edited && String(edited).trim() ? String(edited).trim() : d.question;
+  });
+}
+
+// Editable judge path. A judge (or the shop owner testing the flow) can
+// type the clarifying answer, edit ticket line quantities, and fix
+// phone, area, size or time, then re-verify. A resolved answer is
+// applied to both passes, because the human answer settles what the
+// two readings could not, and every edit is logged as a judge edit that
+// simulates the customer answer. It is never recorded as a customer
+// confirmation. Edits are atomic: one invalid value changes nothing.
+// Other flags survive resolution, so a stale price still asks first.
+export function applyJudgeEdits(order, secondOrder, edits = {}) {
+  const nextOrder = clone(order);
+  const nextSecond = clone(secondOrder || order);
+  const errors = [];
+  const resolutions = [];
+  const source = "Judge edit, simulated customer answer, not a customer confirmation";
+  const diffs = comparePasses(order, secondOrder || order).diffs;
+
+  const answers = Array.isArray(edits.answers)
+    ? Object.fromEntries(edits.answers.map((a) => [a.key, a.value]))
+    : (edits.answers || {});
+  for (const [key, raw] of Object.entries(answers)) {
+    if (raw === null || raw === undefined || String(raw).trim() === "") continue;
+    const diff = diffs.find((d) => diffKey(d) === key);
+    if (!diff) { errors.push(`No open disagreement matches "${key}".`); continue; }
+    const parsed = parseClarifyingAnswer(diff, raw);
+    if (!parsed.ok) { errors.push(parsed.error); continue; }
+    if (diff.field === "qty" || diff.field === "item") {
+      setLine(nextOrder, nextSecond, diff.id, parsed.value);
+      setLine(nextSecond, nextOrder, diff.id, parsed.value);
+    } else {
+      nextOrder[diff.field] = parsed.value;
+      nextSecond[diff.field] = parsed.value;
+    }
+    resolutions.push({ kind: "clarifying_answer", key, field: diff.field, id: diff.id || null, name: diff.name, passA: diff.passA, passB: diff.passB, value: parsed.value, source });
+  }
+
+  const lines = Array.isArray(edits.lines)
+    ? edits.lines
+    : Object.entries(edits.lines || {}).map(([id, qty]) => ({ id, qty }));
+  for (const line of lines) {
+    const product = CATALOG.find((c) => c.id === line.id);
+    if (!product) { errors.push(`Unknown catalog item "${line.id}". Line edits stay inside the demo catalog.`); continue; }
+    const qty = Number(line.qty);
+    if (!Number.isInteger(qty) || qty < 0 || qty > MAX_JUDGE_QTY) {
+      errors.push(`Quantity for ${product.name} must be a whole number from 0 to ${MAX_JUDGE_QTY}. Got "${line.qty}".`);
+      continue;
+    }
+    const before = (nextOrder.items.find((i) => i.id === line.id) || { qty: 0 }).qty;
+    setLine(nextOrder, nextSecond, line.id, qty);
+    setLine(nextSecond, nextOrder, line.id, qty);
+    resolutions.push({ kind: "ticket_line", key: `qty:${line.id}`, field: "qty", id: line.id, name: product.name, passA: before, passB: before, value: qty, source });
+  }
+
+  for (const field of ["phone", "location", "size", "time"]) {
+    if (!(field in (edits.fields || {}))) continue;
+    const raw = edits.fields[field];
+    const value = raw === null || String(raw).trim() === "" ? null : String(raw).trim();
+    if (field === "phone" && value && !/^(\+?234|0)[789][01]\d{8}$/.test(value.replace(/[\s-]/g, ""))) {
+      errors.push(`Phone edit must be a full Nigerian number. Got "${value}".`);
+      continue;
+    }
+    const clean = field === "phone" && value ? value.replace(/[\s-]/g, "") : value;
+    resolutions.push({ kind: "field_edit", key: field, field, id: null, name: field, passA: order[field], passB: (secondOrder || order)[field], value: clean, source });
+    nextOrder[field] = clean;
+    nextSecond[field] = clean;
+  }
+
+  const questionOverrides = {};
+  for (const [key, raw] of Object.entries(edits.questionOverrides || {})) {
+    const text = String(raw || "").trim();
+    if (!text) continue;
+    if (text.length > 400) { errors.push(`Edited question for "${key}" is over the 400 character ceiling.`); continue; }
+    questionOverrides[key] = text;
+  }
+
+  if (errors.length) {
+    const verdict = verifyOrder(order, secondOrder);
+    return { ok: false, errors, order, second: secondOrder, verdict, resolutions: [], questionOverrides: {}, clarifyingQuestions: editedQuestions(verdict.comparison ? verdict.comparison.diffs : [], {}) };
+  }
+  const verdict = verifyOrder(nextOrder, nextSecond);
+  return {
+    ok: true, errors: [], order: nextOrder, second: nextSecond, verdict,
+    resolutions, questionOverrides,
+    clarifyingQuestions: editedQuestions(verdict.comparison ? verdict.comparison.diffs : [], questionOverrides),
+  };
+}
+
 export function verifyOrder(order, secondOrder = null) {
   const comparison = secondOrder ? comparePasses(order, secondOrder) : null;
   const flags = [];
@@ -285,11 +475,17 @@ export function verifyOrder(order, secondOrder = null) {
     checks.push({ label: "Two passes agree on items and quantities", ok: comparison.agree });
   }
   const passed = checks.filter((c) => c.ok).length;
-  const confidence = Math.round((passed / checks.length) * 100);
+  const rawConfidence = Math.round((passed / checks.length) * 100);
+  // Simulated ceiling: local checks passing is not live subnet proof,
+  // so the shown score never reaches 100 in this prototype.
+  const confidence = Math.min(rawConfidence, SIMULATED_CONFIDENCE_CEILING);
   const verdict = flags.some((f) => f.level === "stop") ? "hold"
     : flags.length ? "ask_first" : "ready";
   return {
-    flags, checks, confidence, verdict, comparison,
+    flags, checks, confidence, rawConfidence,
+    confidenceCeiling: SIMULATED_CONFIDENCE_CEILING,
+    checksPassed: passed, checksTotal: checks.length,
+    simulated: true, verdict, comparison,
     clarifyingQuestion: comparison ? comparison.clarifyingQuestion : null,
     clarifyingQuestions: comparison ? comparison.questions : [],
   };

@@ -23,3 +23,11 @@ Full evidence clauses instead of 18 character snippets, and wrapping CSS with no
 ## Real preview images
 - Customer sample notes now use real avatar photos instead of letter tiles.
 - Pass A glass card and hero now show a real shop counter photo instead of blank bars. The 85 percent ring sits on a solid disc so it never reads blank.
+
+## 2026-12-23 editable judge path and simulated ceilings
+
+Disagreement is now actionable instead of a dead end. The judge can edit the clarifying question wording, type the clarifying answer (number, number word, yes, no, phone, size, time or area), pick Pass A or Pass B, edit ticket line quantities with 0 removing a line, and fix phone, area, size or time, then press Re-verify. Core `applyJudgeEdits` applies a settled answer to both passes, reruns every check so other flags such as a stale price still ask first, rejects invalid values atomically with nothing changed, caps quantity at 99, and logs each edit as a judge edit simulating the customer answer, never a customer confirmation. Reset restores the original readings. Honest simulated ceilings now sit on every ticket and receipt, and the checked score is capped at 90 percent while subnet passes are simulated, with raw local checks shown and a plain note that it is not a probability: 0 live subnet calls, 0 real audio, 20 synthetic eval cases, 7 demo catalog items, 0 auto sent. Tests 23 of 23. Fresh 390px screenshots of the disagreement judge path and the re-verified ticket.
+
+## 2026-12-23 clean list menu
+
+Menu rebuilt SeeSaw style: search pill plus New ticket and voice action buttons on top, then a clean list with a modern icon tile left, one word per row and a chevron, hairline dividers, no footer copy and no subtitles. Search filters rows live, Enter opens the first match, Escape clears then closes, and the current page word is highlighted. Judge edit path untouched and rechecked in the live DOM. Tests 24 of 24. Fresh 390px menu screenshots in dark and light.

@@ -179,3 +179,159 @@ test("UI has no truncation CSS, keeps hamburger nav and labels the eval", () => 
   assert.match(app, /clarifyingQuestions/);
   for (const source of [css, html, app]) assert.ok(!source.includes("\u2014"));
 });
+
+import {
+  SIMULATED_CEILINGS, SIMULATED_CONFIDENCE_CEILING, MAX_JUDGE_QTY,
+  parseClarifyingAnswer, applyJudgeEdits, editedQuestions, diffKey,
+} from "../core.js";
+
+const DISAGREE = "Please send jollof rice x2 and one zobo to 14 Allen Avenue, Ikeja. My number is 0803 555 0142.";
+
+test("judge clarifying answer resolves disagreement and re-verifies to ready", () => {
+  const order = parseOrder(DISAGREE);
+  const second = secondPassParse(DISAGREE);
+  assert.equal(verifyOrder(order, second).verdict, "ask_first");
+  const result = applyJudgeEdits(order, second, { answers: { "qty:jollof": "two please" } });
+  assert.equal(result.ok, true);
+  assert.equal(result.verdict.verdict, "ready");
+  assert.equal(result.verdict.comparison.agree, true);
+  assert.equal(result.order.items.find((i) => i.id === "jollof").qty, 2);
+  assert.equal(result.second.items.find((i) => i.id === "jollof").qty, 2);
+  assert.equal(result.order.subtotal, 2 * 3500 + 800);
+  assert.equal(result.resolutions.length, 1);
+  assert.match(result.resolutions[0].source, /simulated customer answer/);
+  assert.match(result.resolutions[0].source, /not a customer confirmation/);
+  // Original readings are untouched, so reset and audit stay possible.
+  assert.equal(order.items.find((i) => i.id === "jollof").qty, 1);
+  const reply = buildReply(result.order, result.verdict.verdict, result.clarifyingQuestions);
+  assert.match(reply, /2 x Jollof rice plate/);
+  assert.ok(!/is it 1 or 2/.test(reply));
+});
+
+test("invalid clarifying answer is atomic and never guessed", () => {
+  const order = parseOrder(DISAGREE);
+  const second = secondPassParse(DISAGREE);
+  const result = applyJudgeEdits(order, second, {
+    answers: { "qty:jollof": "maybe" },
+    lines: [{ id: "zobo", qty: 5 }],
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.errors[0], /must be a number, yes, or no/);
+  assert.equal(result.verdict.verdict, "ask_first");
+  assert.equal(result.order.items.find((i) => i.id === "zobo").qty, 1);
+  assert.deepEqual(result.resolutions, []);
+  const diff = verifyOrder(order, second).comparison.diffs[0];
+  assert.equal(diffKey(diff), "qty:jollof");
+  assert.deepEqual(parseClarifyingAnswer(diff, "no"), { ok: true, value: 0 });
+  assert.equal(parseClarifyingAnswer(diff, "500").ok, false);
+});
+
+test("judge can edit ticket lines, remove a line, and hits the qty ceiling", () => {
+  const order = parseOrder(DISAGREE);
+  const second = secondPassParse(DISAGREE);
+  const edited = applyJudgeEdits(order, second, { lines: [{ id: "jollof", qty: 3 }, { id: "zobo", qty: 0 }] });
+  assert.equal(edited.ok, true);
+  assert.equal(edited.verdict.verdict, "ready");
+  assert.deepEqual(edited.order.items.map((i) => [i.id, i.qty]), [["jollof", 3]]);
+  assert.equal(edited.order.items[0].judgeEdited, true);
+  assert.equal(edited.resolutions.length, 2);
+  const over = applyJudgeEdits(order, second, { lines: [{ id: "jollof", qty: MAX_JUDGE_QTY + 1 }] });
+  assert.equal(over.ok, false);
+  assert.match(over.errors[0], /whole number from 0 to 99/);
+  const unknown = applyJudgeEdits(order, second, { lines: [{ id: "pizza", qty: 1 }] });
+  assert.equal(unknown.ok, false);
+  assert.match(unknown.errors[0], /demo catalog/);
+  const emptied = applyJudgeEdits(order, second, { lines: [{ id: "jollof", qty: 0 }, { id: "zobo", qty: 0 }] });
+  assert.equal(emptied.verdict.verdict, "hold");
+});
+
+test("judge field edits and edited question wording re-verify honestly", () => {
+  const transcript = "Please send two zobo.";
+  const order = parseOrder(transcript);
+  const second = secondPassParse(transcript);
+  assert.equal(verifyOrder(order, second).verdict, "ask_first");
+  const fixed = applyJudgeEdits(order, second, { fields: { phone: "0803 555 0142", location: "Yaba" } });
+  assert.equal(fixed.ok, true);
+  assert.equal(fixed.verdict.verdict, "ready");
+  assert.equal(fixed.order.phone, "08035550142");
+  const badPhone = applyJudgeEdits(order, second, { fields: { phone: "123" } });
+  assert.equal(badPhone.ok, false);
+  // Edited question wording is what the reply carries while unresolved.
+  const dOrder = parseOrder(DISAGREE);
+  const dSecond = secondPassParse(DISAGREE);
+  const wording = "Quick one, jollof rice, one plate or two plates?";
+  const reworded = applyJudgeEdits(dOrder, dSecond, { questionOverrides: { "qty:jollof": wording } });
+  assert.equal(reworded.ok, true);
+  assert.equal(reworded.verdict.verdict, "ask_first");
+  assert.deepEqual(reworded.clarifyingQuestions, [wording]);
+  assert.match(buildReply(reworded.order, "ask_first", reworded.clarifyingQuestions), /one plate or two plates/);
+  assert.deepEqual(editedQuestions(reworded.verdict.comparison.diffs, {}).length, 1);
+});
+
+test("resolving a disagreement does not erase other flags", () => {
+  const transcript = "Please send meat pie x3 to Yaba. Last time meat pie was 900 naira. My number is 0705 555 0198.";
+  const order = parseOrder(transcript);
+  const second = secondPassParse(transcript);
+  const before = verifyOrder(order, second);
+  assert.ok(before.flags.some((f) => f.code === "pass_disagreement"));
+  assert.ok(before.flags.some((f) => f.code === "price_mismatch"));
+  const result = applyJudgeEdits(order, second, { answers: { "qty:meatpie": "3" } });
+  assert.equal(result.ok, true);
+  assert.equal(result.verdict.comparison.agree, true);
+  assert.equal(result.verdict.verdict, "ask_first");
+  assert.ok(result.verdict.flags.some((f) => f.code === "price_mismatch"));
+});
+
+test("simulated ceilings cap the checked score and state hard limits", () => {
+  const clean = parseOrder(SAMPLES[0].transcript);
+  const verdict = verifyOrder(clean, secondPassParse(SAMPLES[0].transcript));
+  assert.equal(verdict.rawConfidence, 100);
+  assert.equal(verdict.confidence, SIMULATED_CONFIDENCE_CEILING);
+  assert.equal(verdict.confidenceCeiling, 90);
+  assert.equal(verdict.simulated, true);
+  assert.equal(verdict.checksPassed, verdict.checksTotal);
+  const text = SIMULATED_CEILINGS.map((c) => `${c.label}: ${c.ceiling}. ${c.detail}`).join("\n");
+  assert.match(text, /Live subnet calls: 0/);
+  assert.match(text, /Real audio processed: 0 notes/);
+  assert.match(text, /20 synthetic cases/);
+  assert.match(text, /7 demo items/);
+  assert.match(text, /Auto sent replies: 0/);
+  assert.match(text, /not a customer confirmation/);
+  assert.match(text, /not a probability/);
+});
+
+test("UI wires the editable judge path and ceilings with no em dash", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(app, /data-answer-key/);
+  assert.match(app, /data-question-key/);
+  assert.match(app, /data-line-id/);
+  assert.match(app, /judge-reverify/);
+  assert.match(app, /applyJudgeEdits/);
+  assert.match(app, /Simulated ceilings, stated plainly/);
+  assert.match(app, /not a customer confirmation/);
+  assert.match(html, /Simulated ceilings/);
+  assert.match(css, /\.judge-line input/);
+  assert.ok(!/text-overflow\s*:\s*ellipsis/.test(css));
+  for (const source of [css, html, app]) assert.ok(!source.includes("\u2014"));
+});
+
+test("menu is a clean list: search and actions on top, icon left, word only, no copy", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const menu = html.slice(html.indexOf('id="menu-panel"'), html.indexOf("<main>"));
+  assert.ok(menu.indexOf('id="menu-search"') < menu.indexOf("<nav"), "search sits above the list");
+  assert.match(menu, /id="menu-new"/);
+  assert.match(menu, /id="menu-voice"/);
+  assert.ok(!menu.includes("menu-foot"), "no footer copy in the menu");
+  const rows = menu.match(/class="menu-row"/g) || [];
+  assert.equal(rows.length, 6);
+  for (const word of ["Home", "Ticket", "Verify", "Receipt", "Mechanism lab", "Synthetic eval"]) {
+    assert.match(menu, new RegExp(`<span class="menu-word">${word}</span>`));
+  }
+  assert.equal((menu.match(/class="menu-icon /g) || []).length, 6);
+  assert.ok(!/<small|<p class="(?!menu-empty)/.test(menu), "rows carry no subtitle copy");
+  assert.match(app, /filterMenu/);
+  assert.match(app, /judge-reverify/, "judge edit path stays wired");
+});

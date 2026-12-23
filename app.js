@@ -1,4 +1,4 @@
-import { SAMPLES, ROUTES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval } from "./core.js";
+import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, applyJudgeEdits, editedQuestions, diffKey } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
@@ -35,12 +35,40 @@ function closeMenu() {
   menuBtn.setAttribute("aria-expanded", "false");
   menuBtn.setAttribute("aria-label", "Open menu");
 }
-menuBtn.addEventListener("click", () => {
-  const open = menuPanel.hidden;
-  menuPanel.hidden = !open;
-  menuBtn.setAttribute("aria-expanded", String(open));
-  menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+const menuSearch = $("#menu-search"), menuRows = [...document.querySelectorAll(".menu-row")], menuEmpty = $("#menu-empty");
+function filterMenu() {
+  const q = menuSearch.value.trim().toLowerCase();
+  let visible = 0;
+  menuRows.forEach((row) => {
+    const hit = !q || (row.textContent + " " + (row.dataset.search || "")).toLowerCase().includes(q);
+    row.hidden = !hit;
+    if (hit) visible += 1;
+  });
+  menuEmpty.hidden = visible > 0;
+}
+function openMenu() {
+  menuSearch.value = "";
+  filterMenu();
+  menuPanel.hidden = false;
+  menuBtn.setAttribute("aria-expanded", "true");
+  menuBtn.setAttribute("aria-label", "Close menu");
+}
+menuBtn.addEventListener("click", () => { if (menuPanel.hidden) openMenu(); else closeMenu(); });
+menuSearch.addEventListener("input", filterMenu);
+menuSearch.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); menuRows.find((row) => !row.hidden)?.click(); }
+  if (e.key === "Escape" && menuSearch.value) { e.stopPropagation(); menuSearch.value = ""; filterMenu(); }
 });
+$("#menu-new").addEventListener("click", () => {
+  show("home");
+  setTimeout(() => document.getElementById("samples-head")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+});
+$("#menu-voice").addEventListener("click", () => {
+  show("home");
+  setTimeout(() => document.getElementById("custom")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  $("#mic").click();
+});
+if (new URLSearchParams(location.search).get("menu") === "1") openMenu();
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
 // Theme toggle: bare moon sun icon, no circle. Dark is default, choice saved.
@@ -120,7 +148,11 @@ function run(transcript, fromLabel) {
   const order = parseOrder(transcript);
   const second = secondPassParse(transcript);
   const verdict = verifyOrder(order, second);
-  current = { order, second, verdict, fromLabel, at: new Date() };
+  current = {
+    order, second, verdict, fromLabel, at: new Date(),
+    original: { order: JSON.parse(JSON.stringify(order)), second: JSON.parse(JSON.stringify(second)) },
+    resolutions: [], questionOverrides: {},
+  };
   seen.set(fromLabel, verdict.verdict);
   $("#stat-ready").textContent = [...seen.values()].filter((v) => v === "ready").length;
   $("#stat-ask").textContent = [...seen.values()].filter((v) => v !== "ready").length;
@@ -156,31 +188,78 @@ function diffValue(diff, side) {
   return value ? String(value) : "not heard";
 }
 
+function ceilingsCard() {
+  return `<div class="card ceilings"><h3>Simulated ceilings, stated plainly</h3>
+    <p class="fine">Hard limits of this prototype. Nothing below is rounded up or implied away.</p>
+    ${SIMULATED_CEILINGS.map((c) => `<div class="ceiling-row"><span><strong>${esc(c.label)}</strong><small>${esc(c.detail)}</small></span><strong class="ceiling-value">${esc(c.ceiling)}</strong></div>`).join("")}
+  </div>`;
+}
+
+function resolutionText(r) {
+  const value = (r.field === "qty" || r.field === "item") ? `${r.value} x ${r.name}` : String(r.value ?? "cleared");
+  return `${r.kind.replace(/_/g, " ")}: ${r.name} set to ${value}. ${r.source}.`;
+}
+
 function renderTicket() {
-  const { order, verdict } = current;
+  const { order, second, verdict, resolutions, questionOverrides } = current;
   const diffs = verdict.comparison ? verdict.comparison.diffs : [];
+  const clarifyingQuestions = editedQuestions(diffs, questionOverrides);
   const [title, baseSub] = VERDICT_COPY[verdict.verdict];
   const sub = diffs.length
-    ? "The two readings of this note disagree. The exact question for the customer is written below, with both readings named. Nothing is guessed."
-    : baseSub;
+    ? "The two readings of this note disagree. Edit the question if you like, type the clarifying answer or fix the ticket lines below, then re-verify. Nothing is guessed."
+    : resolutions.length
+      ? "Re-verified after judge edits. Those edits simulate the customer answer for testing, they are not a customer confirmation."
+      : baseSub;
   const items = order.items.map((i) => `<div class="line-item">
-      <div class="line-main"><strong>${i.qty} x ${esc(i.name)}</strong>
+      <div class="line-main"><strong>${i.qty} x ${esc(i.name)}</strong>${i.judgeEdited ? ` <span class="chip warn">Judge edited</span>` : ""}
       <small class="evidence">Heard: “${esc(i.evidence)}”</small>
       <small>${naira(i.unitPrice)} each</small></div>
       <span class="amount">${naira(i.lineTotal)}</span>
     </div>`).join("") || "<p>No catalog item matched this note.</p>";
   const disagreement = diffs.length ? `<div class="card disagree">
-      <h3>Two readings disagree</h3>
-      <p class="fine">Pass B is a local stand in for the second subnet pass. The SN64 adapter stays simulated in this prototype.</p>
-      ${diffs.map((d) => `<div class="diff">
+      <h3>Two readings disagree. Judge path</h3>
+      <p class="fine">Pass B is a local stand in for the second subnet pass. The SN64 adapter stays simulated. Type the answer a customer would give, or pick a reading, then press Re-verify below. A judge answer simulates the customer, it does not confirm for them.</p>
+      ${diffs.map((d, idx) => { const key = diffKey(d); return `<div class="diff">
         <div class="diff-readings">
           <span><small>Pass A read</small><strong>${esc(diffValue(d, "a"))}</strong></span>
           <span><small>Pass B read</small><strong>${esc(diffValue(d, "b"))}</strong></span>
         </div>
         ${d.evidence ? `<p class="evidence">Evidence: “${esc(d.evidence)}”</p>` : ""}
-        <p class="question">${esc(d.question)}</p>
-      </div>`).join("")}
+        <label class="judge-field"><span>Clarifying question, editable</span>
+          <textarea class="question-edit" data-question-key="${esc(key)}" data-original="${esc(d.question)}" rows="4">${esc(clarifyingQuestions[idx])}</textarea></label>
+        <label class="judge-field"><span>Clarifying answer, as the customer would reply</span>
+          <input type="text" data-answer-key="${esc(key)}" placeholder="${d.field === "qty" || d.field === "item" ? "Example: 2, two please, yes, or no" : "Type the settled value"}" autocomplete="off"></label>
+        <div class="row pick-row">
+          <button class="btn ghost pick" type="button" data-pick-key="${esc(key)}" data-pick-value="${esc(String(d.passA ?? ""))}">Use Pass A</button>
+          <button class="btn ghost pick" type="button" data-pick-key="${esc(key)}" data-pick-value="${esc(String(d.passB ?? ""))}">Use Pass B</button>
+        </div>
+      </div>`; }).join("")}
     </div>` : "";
+  // Union of both passes, so a line only one pass heard can be kept,
+  // changed, or removed by the judge instead of vanishing from the form.
+  const lineIds = [...new Map([...order.items, ...second.items].map((i) => [i.id, i])).values()];
+  const judgePanel = `<div class="card judge-panel">
+      <h3>Edit ticket lines, then re-verify</h3>
+      <p class="fine">Change a quantity (0 removes the line, ceiling ${MAX_JUDGE_QTY}), or fix phone, area, size or time. Only fields you touch are applied. Re-verify reruns every check, so other flags, like a stale price, still ask first.</p>
+      ${lineIds.length ? lineIds.map((i) => {
+        const currentQty = (order.items.find((x) => x.id === i.id) || { qty: 0 }).qty;
+        const otherQty = (second.items.find((x) => x.id === i.id) || { qty: 0 }).qty;
+        return `<label class="judge-line"><span><strong>${esc(i.name)}</strong><small>Pass A ${currentQty} · Pass B ${otherQty} · ${naira(i.unitPrice)} each</small></span>
+          <input type="number" inputmode="numeric" min="0" max="${MAX_JUDGE_QTY}" step="1" value="${currentQty}" data-line-id="${esc(i.id)}" aria-label="Quantity for ${esc(i.name)}"></label>`;
+      }).join("") : "<p>No line to edit. This note matched no catalog item, so it stays on hold.</p>"}
+      <div class="judge-grid">
+        <label class="judge-field"><span>Phone</span><input type="tel" data-field="phone" value="${esc(order.phone || "")}" placeholder="0803 555 0142" autocomplete="off"></label>
+        <label class="judge-field"><span>Delivery area</span><input type="text" data-field="location" value="${esc(order.location || "")}" placeholder="Yaba" autocomplete="off"></label>
+        <label class="judge-field"><span>Size</span><input type="text" data-field="size" value="${esc(order.size || "")}" placeholder="12" autocomplete="off"></label>
+        <label class="judge-field"><span>Time</span><input type="text" data-field="time" value="${esc(order.time || "")}" placeholder="7pm" autocomplete="off"></label>
+      </div>
+      <div id="judge-errors" class="judge-errors" role="alert"></div>
+      <div class="row">
+        <button class="btn primary" id="judge-reverify" type="button">Re-verify ticket</button>
+        <button class="btn ghost" id="judge-reset" type="button">Reset to original readings</button>
+      </div>
+      ${resolutions.length ? `<div class="resolutions"><h4>Judge edits applied (${resolutions.length})</h4>${resolutions.map((r) => `<p class="resolution">${esc(resolutionText(r))}</p>`).join("")}</div>` : ""}
+    </div>`;
   const flags = verdict.flags.filter((f) => f.code !== "pass_disagreement").map((f) => `<div class="flag">
       <svg viewBox="0 0 24 24"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4m0 3v.5"/></svg>
       <span>${esc(f.text)}</span></div>`).join("");
@@ -193,8 +272,9 @@ function renderTicket() {
   ].filter(Boolean).map((f) => `<span class="chip">${f}</span>`).join(" ");
   $("#ticket-body").innerHTML = `
     <div class="verdict ${verdict.verdict}">
-      <span class="v-label">Verdict · ${verdict.confidence} percent checked</span>
+      <span class="v-label">Verdict · ${verdict.confidence} percent checked · simulated ceiling ${verdict.confidenceCeiling}</span>
       <h3>${title}</h3><p>${sub}</p>
+      <p class="fine verdict-fine">Checked score is ${verdict.checksPassed} of ${verdict.checksTotal} local checks (${verdict.rawConfidence} percent raw), capped at ${verdict.confidenceCeiling} while subnet passes are simulated. It is not a probability.</p>
       <div class="meter"><span style="width:${verdict.confidence}%"></span></div>
     </div>
     ${disagreement}
@@ -204,21 +284,83 @@ function renderTicket() {
       <div class="meta" style="display:flex;gap:8px;flex-wrap:wrap">${facts}</div>
       ${flags}
     </div>
+    ${judgePanel}
     <div class="card"><h3>Reply you can send</h3>
-      <div class="reply" id="reply-text">${esc(buildReply(order, verdict.verdict, verdict.clarifyingQuestions))}</div>
+      <div class="reply" id="reply-text">${esc(buildReply(order, verdict.verdict, clarifyingQuestions))}</div>
       <div class="row">
         <button class="btn primary" id="copy-reply" type="button">Copy reply</button>
         <button class="btn ghost" id="see-proof" type="button">Verify it</button>
         <button class="btn ghost" id="see-receipt" type="button">Receipt</button>
       </div>
-      <p class="fine">Copy, paste into WhatsApp, send it yourself. Approval stays with a person, every time.</p>
-    </div>`;
+      <p class="fine">Copy, paste into WhatsApp, send it yourself. Approval stays with a person, every time.${resolutions.length ? " Judge edits above simulated the customer answer, so do not treat this reply as customer confirmed." : ""}</p>
+    </div>
+    ${ceilingsCard()}`;
   $("#copy-reply").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("#reply-text").textContent); toast("Reply copied. Paste it into WhatsApp."); }
     catch { toast("Copy blocked by the browser. Long press the reply to copy it."); }
   });
   $("#see-proof").addEventListener("click", () => show("verify"));
   $("#see-receipt").addEventListener("click", () => show("receipt"));
+  // Only touched line and field inputs count as edits. An untouched line
+  // must never override a clarifying answer typed above it.
+  document.querySelectorAll("[data-line-id], [data-field]").forEach((input) => {
+    input.addEventListener("input", () => { input.dataset.dirty = "1"; });
+  });
+  document.querySelectorAll("[data-pick-key]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = document.querySelector(`[data-answer-key="${btn.dataset.pickKey}"]`);
+      if (input) { input.value = btn.dataset.pickValue; input.focus(); }
+    });
+  });
+  $("#judge-reset").addEventListener("click", () => {
+    current.order = JSON.parse(JSON.stringify(current.original.order));
+    current.second = JSON.parse(JSON.stringify(current.original.second));
+    current.verdict = verifyOrder(current.order, current.second);
+    current.resolutions = [];
+    current.questionOverrides = {};
+    renderTicket();
+    renderProof();
+    toast("Back to the original two readings.");
+  });
+  $("#judge-reverify").addEventListener("click", () => {
+    const answers = {};
+    document.querySelectorAll("[data-answer-key]").forEach((input) => {
+      if (input.value.trim()) answers[input.dataset.answerKey] = input.value.trim();
+    });
+    const questionOverrides = {};
+    document.querySelectorAll("[data-question-key]").forEach((input) => {
+      if (input.value.trim() && input.value.trim() !== input.dataset.original) {
+        questionOverrides[input.dataset.questionKey] = input.value.trim();
+      }
+    });
+    const lines = [...document.querySelectorAll("[data-line-id][data-dirty]")]
+      .map((input) => ({ id: input.dataset.lineId, qty: input.value }));
+    const fields = {};
+    document.querySelectorAll("[data-field][data-dirty]").forEach((input) => {
+      fields[input.dataset.field] = input.value;
+    });
+    if (!Object.keys(answers).length && !lines.length && !Object.keys(fields).length && !Object.keys(questionOverrides).length) {
+      $("#judge-errors").innerHTML = "<p>Nothing edited yet. Type a clarifying answer, change a line, or edit the question first.</p>";
+      return;
+    }
+    const result = applyJudgeEdits(current.order, current.second, { answers, lines, fields, questionOverrides });
+    if (!result.ok) {
+      // Keep the typed values on screen so the judge can fix them.
+      $("#judge-errors").innerHTML = result.errors.map((e) => `<p>${esc(e)} Nothing was changed.</p>`).join("");
+      return;
+    }
+    current.order = result.order;
+    current.second = result.second;
+    current.verdict = result.verdict;
+    current.resolutions = [...current.resolutions, ...result.resolutions];
+    current.questionOverrides = { ...current.questionOverrides, ...result.questionOverrides };
+    seen.set(current.fromLabel, current.verdict.verdict);
+    $("#stat-ready").textContent = [...seen.values()].filter((v) => v === "ready").length;
+    $("#stat-ask").textContent = [...seen.values()].filter((v) => v !== "ready").length;
+    renderTicket();
+    renderProof();
+    toast(`Re-verified: ${VERDICT_COPY[current.verdict.verdict][0]}. Judge edit, not a customer confirmation.`);
+  });
 }
 
 function highlighted(order) {
@@ -245,8 +387,8 @@ function highlighted(order) {
 }
 
 function renderProof() {
-  const { order, second, verdict, fromLabel, at } = current;
-  const fp = fingerprint(order.transcript + JSON.stringify(order.items) + verdict.verdict);
+  const { order, second, verdict, fromLabel, at, resolutions, questionOverrides } = current;
+  const fp = fingerprint(order.transcript + JSON.stringify(order.items) + verdict.verdict + JSON.stringify(resolutions));
   const checks = verdict.checks.map((c) => `<div class="check">
       <span class="mark ${c.ok ? "ok" : "no"}"><svg viewBox="0 0 24 24">${c.ok ? '<path d="M5 13l4 4L19 7"/>' : '<path d="M6 6l12 12M18 6L6 18"/>'}</svg></span>
       <span>${esc(c.label)}</span></div>`).join("");
@@ -268,8 +410,9 @@ function renderProof() {
       ${passLine("Pass A", order)}
       ${passLine("Pass B, local stand in for the simulated SN64 adapter", second)}
       ${diffs.length
-        ? diffs.map((d) => `<p class="question">${esc(d.question)}</p>`).join("")
+        ? editedQuestions(diffs, questionOverrides).map((q) => `<p class="question">${esc(q)}</p>`).join("")
         : "<p class=\"fine\">Both readings agree on items and quantities.</p>"}
+      ${resolutions.length ? `<h4>Judge edits applied (${resolutions.length})</h4>${resolutions.map((r) => `<p class="resolution">${esc(resolutionText(r))}</p>`).join("")}` : ""}
     </div>
     <div class="card"><h3>Checks that ran</h3>${checks}</div>`;
   $("#receipt-body").innerHTML = `
@@ -277,16 +420,18 @@ function renderProof() {
       <dl class="kv">
         <dt>Source</dt><dd>${esc(fromLabel)}</dd>
         <dt>Built</dt><dd>${at.toLocaleString("en-NG")}</dd>
-        <dt>Verdict</dt><dd>${esc(verdict.verdict.replace("_", " "))} · ${verdict.confidence}%</dd>
+        <dt>Verdict</dt><dd>${esc(verdict.verdict.replace("_", " "))} · ${verdict.confidence}% checked, capped at ${verdict.confidenceCeiling} simulated ceiling (${verdict.checksPassed}/${verdict.checksTotal} checks)</dd>
         <dt>Subtotal</dt><dd>${naira(order.subtotal)}</dd>
         <dt>Two passes</dt><dd>${diffs.length ? `Disagree on ${diffs.length} field${diffs.length === 1 ? "" : "s"}` : "Agree"}</dd>
         <dt>Fingerprint</dt><dd>hp_${fp}</dd>
-        <dt>Subnet calls</dt><dd>Simulated in this prototype</dd>
+        <dt>Subnet calls</dt><dd>Simulated in this prototype, 0 live calls</dd>
+        <dt>Judge edits</dt><dd>${resolutions.length} applied, simulated customer answers, not customer confirmations</dd>
         <dt>Auto sent</dt><dd>Never</dd>
       </dl>
-      ${verdict.clarifyingQuestion ? `<p class="question">${esc(verdict.clarifyingQuestion)}</p>` : ""}
-      <p class="fine">The fingerprint is a local checksum of the note, items and verdict, so any later edit shows. It is not an on chain record yet. SN75 storage is the planned home for receipts once live adapters are wired.</p>
-    </div>`;
+      ${diffs.length ? editedQuestions(diffs, questionOverrides).map((q) => `<p class="question">${esc(q)}</p>`).join("") : ""}
+      <p class="fine">The fingerprint is a local checksum of the note, items, verdict and judge edits, so any later edit shows. It is not an on chain record yet. SN75 storage is the planned home for receipts once live adapters are wired.</p>
+    </div>
+    ${ceilingsCard()}`;
 }
 
 // Mechanism lab
@@ -349,7 +494,26 @@ renderEval();
 // Deep link for judges and screenshots, for example ?demo=chiamaka,
 // ?view=eval, or ?q=Please%20send%20two%20zobo%20to%20Yaba
 const params = new URLSearchParams(location.search);
+function applyDeepLinkAnswer() {
+  const raw = params.get("answer");
+  if (!raw || !current) return;
+  const splitAt = raw.indexOf(":");
+  if (splitAt === -1) return;
+  const name = raw.slice(0, splitAt);
+  const value = raw.slice(splitAt + 1);
+  const diffs = current.verdict.comparison ? current.verdict.comparison.diffs : [];
+  const diff = diffs.find((d) => d.id === name || d.field === name);
+  if (!diff) return;
+  const result = applyJudgeEdits(current.order, current.second, { answers: { [diffKey(diff)]: value } });
+  if (!result.ok) return;
+  current.order = result.order;
+  current.second = result.second;
+  current.verdict = result.verdict;
+  current.resolutions = [...current.resolutions, ...result.resolutions];
+  renderTicket();
+  renderProof();
+}
 const demo = SAMPLES.find((s) => s.id === params.get("demo"));
-if (demo) run(demo.transcript, `${demo.from} · ${demo.channel} · ${demo.seconds} seconds`);
-else if (params.get("q")) run(params.get("q"), "Transcript from link");
+if (demo) { run(demo.transcript, `${demo.from} · ${demo.channel} · ${demo.seconds} seconds`); applyDeepLinkAnswer(); }
+else if (params.get("q")) { run(params.get("q"), "Transcript from link"); applyDeepLinkAnswer(); }
 else if (params.get("view")) show(params.get("view"));
