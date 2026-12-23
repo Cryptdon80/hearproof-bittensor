@@ -59,15 +59,6 @@ menuSearch.addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); menuRows.find((row) => !row.hidden)?.click(); }
   if (e.key === "Escape" && menuSearch.value) { e.stopPropagation(); menuSearch.value = ""; filterMenu(); }
 });
-$("#menu-new").addEventListener("click", () => {
-  show("home");
-  setTimeout(() => document.getElementById("samples-head")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-});
-$("#menu-voice").addEventListener("click", () => {
-  show("home");
-  setTimeout(() => document.getElementById("custom")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
-  $("#mic").click();
-});
 if (new URLSearchParams(location.search).get("menu") === "1") openMenu();
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 

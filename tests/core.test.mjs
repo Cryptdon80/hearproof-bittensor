@@ -317,13 +317,13 @@ test("UI wires the editable judge path and ceilings with no em dash", () => {
   for (const source of [css, html, app]) assert.ok(!source.includes("\u2014"));
 });
 
-test("menu words only: search and actions on top, no icons, small arrows", () => {
+test("menu words only: search on top, no top chips, small arrows", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const menu = html.slice(html.indexOf('id="menu-panel"'), html.indexOf("<main>"));
   assert.ok(menu.indexOf('id="menu-search"') < menu.indexOf("<nav"), "search sits above the list");
-  assert.match(menu, /id="menu-new"/);
-  assert.match(menu, /id="menu-voice"/);
+  assert.ok(!menu.includes('class="menu-actions"'), "top chips removed, words and arrows only");
+  assert.ok(!menu.includes('id="menu-new"') && !menu.includes('id="menu-voice"'), "action chips removed");
   assert.ok(!menu.includes("menu-foot"), "no footer copy in the menu");
   const rows = menu.match(/class="menu-row"/g) || [];
   assert.equal(rows.length, 6);
