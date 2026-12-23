@@ -13,6 +13,14 @@ export const CATALOG = [
 ];
 
 const QTY_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, a: 1, an: 1 };
+const SIZE_WORDS = {
+  eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
+  fourteen: 14, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20,
+};
+// One phone pattern everywhere. Grouping is formatting, not meaning, so
+// 0803 555 0142, 0803-555-0142 and +234 803 555 0142 all read as the
+// same number. The digits themselves stay material, see classifyDiff.
+const PHONE_PATTERN = /(?:\+?234|0)[\s-]?\(?[789][01]\d\)?[\s-]?\d{3}[\s-]?\d{4}/;
 
 function qtyBefore(text, index) {
   const before = text.slice(Math.max(0, index - 42), index).toLowerCase();
@@ -83,10 +91,13 @@ export function parseOrder(transcript, catalog = CATALOG) {
       break;
     }
   }
-  const phoneMatch = text.match(/(\+?234|0)[789][01]\d[\s-]?\d{3}[\s-]?\d{4}/);
-  const sizeMatch = lower.match(/size\s*(\d{1,2})/);
+  const phoneMatch = text.match(PHONE_PATTERN);
+  const sizeDigit = lower.match(/size\s*:?\s*(\d{1,2})/);
+  const sizeWord = sizeDigit ? null
+    : lower.match(new RegExp(`size\\s*:?\\s*(${Object.keys(SIZE_WORDS).join("|")})\\b`));
+  const sizeMatch = sizeDigit || (sizeWord ? [sizeWord[0], String(SIZE_WORDS[sizeWord[1]])] : null);
   const timeMatch = lower.match(/(before|by|at)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/);
-  const locMatch = text.match(/(?:deliver to|delivery to|send (?:it |them )?to|to)\s+([A-Z0-9][^.;?]{2,42})/);
+  const locMatch = text.match(/(?:deliver to|delivery to|send (?:it |them )?to|to)\s+([A-Z0-9][^.;?!]{2,42})/);
   items.sort((a, b) => a.position - b.position);
   // Price mentions are read with the phone number removed, so fragments
   // of a phone number are never mistaken for a quoted price.
@@ -178,8 +189,157 @@ function normalisePhone(phone) {
   return digits.startsWith("234") ? "0" + digits.slice(3) : digits;
 }
 
+function normalisePhoneValue(phone) { return normalisePhone(phone); }
+
+const PLACE_ABBREVIATIONS = {
+  ave: "avenue", av: "avenue", st: "street", str: "street", rd: "road",
+  cres: "crescent", cl: "close", ln: "lane", dr: "drive", hwy: "highway",
+  opp: "opposite", ph: "phase",
+};
+
 function normalisePlace(place) {
-  return place ? String(place).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : null;
+  if (!place) return null;
+  const words = String(place).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ")
+    .filter(Boolean).map((w) => PLACE_ABBREVIATIONS[w] || w);
+  return words.length ? words.join(" ") : null;
+}
+
+// Canonical address for equality: punctuation, casing, abbreviations
+// and word order are formatting. The house number and the place words
+// themselves are meaning, so 14 Allen Avenue and 41 Allen Avenue, or
+// Allen Avenue and Yaba, stay different after this normalisation.
+export function normaliseAddressValue(place) {
+  const placeText = normalisePlace(place);
+  return placeText ? placeText.split(" ").sort().join(" ") : null;
+}
+
+function normaliseWords(value) {
+  return value ? String(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : null;
+}
+
+export function normaliseNameValue(name) { return normaliseWords(name); }
+
+// Canonical time as minutes after midnight when the meridiem is known,
+// from am or pm or from a 24 hour value such as 19:00. So 7pm, 7:00pm,
+// 7 pm and 19:00 are one time. A bare 7 with no am or pm stays marked
+// ambiguous, because 7 in the morning and 7 in the evening are
+// different deliveries and the customer has to settle it.
+export function normaliseTimeValue(time) {
+  if (!time) return null;
+  const m = String(time).toLowerCase().replace(/\s+/g, "").match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?$/);
+  if (!m) return String(time).toLowerCase().replace(/\s+/g, "");
+  let hour = Number(m[1]);
+  const minute = Number(m[2] || 0);
+  if (m[3] === "pm" && hour < 12) hour += 12;
+  if (m[3] === "am" && hour === 12) hour = 0;
+  if (!m[3] && hour >= 1 && hour <= 12) return `ambiguous:${hour}:${String(minute).padStart(2, "0")}`;
+  return `minutes:${hour * 60 + minute}`;
+}
+
+export { normalisePhoneValue };
+
+// ---------------------------------------------------------------------
+// Material disagreement. The rule the benchmark below measures.
+//
+// Material: a difference that changes what is dispatched, where, when,
+// to whom, or at what price. Quantity, item present or absent, quoted
+// price, phone digits, address, delivery time, size, and a genuinely
+// different customer name. A material difference must ask the customer
+// and must never become a ticket on a guess.
+//
+// Immaterial: the same meaning written differently. Casing,
+// punctuation and spacing, phone grouping and the +234 prefix, time
+// format such as 7pm against 7:00pm or 19:00, address punctuation,
+// abbreviations and word order, price formatting such as 1,200 naira
+// against the naira sign with 1200, a quantity as a word against a
+// digit, an item alias, a size as a word against a digit, and a minor
+// name spelling variant. Immaterial differences must not block a
+// ticket. They are recorded as notes so the check stays visible.
+//
+// Name spelling variant is deliberately narrow: the same number of
+// name words, differing only by a doubled letter or a trailing h or e,
+// such as Okafor against Okaforr or Amara against Amarah. A changed
+// letter, such as Amara against Amaka, is a different name and asks.
+// A name heard by only one listener also asks.
+export const MATERIAL_FIELDS = ["qty", "item", "price", "phone", "address", "location", "time", "size"];
+
+export const MATERIALITY_RULES = [
+  { field: "Quantity and item", material: "Different quantity, or an item heard by only one listener. Must ask, never ticket.", immaterial: "Quantity as a word against a digit, or an item alias such as jollof against jollof rice." },
+  { field: "Quoted price", material: "Different quoted price, or a price heard by only one listener. Must ask, never ticket.", immaterial: "Price formatting only, such as 1,200 naira against the naira sign with 1200." },
+  { field: "Phone number", material: "Different digits, or a number heard by only one listener. Must ask, never ticket.", immaterial: "Grouping, dashes, spacing, or the +234 prefix against a leading 0, with the same digits." },
+  { field: "Delivery address", material: "Different place or house number, or an address heard by only one listener. Must ask, never ticket.", immaterial: "Casing, punctuation, abbreviations such as Ave against Avenue, or word order." },
+  { field: "Delivery time", material: "Different time, a bare hour with no am or pm against a stated am or pm, or a time heard by only one listener. Must ask, never ticket.", immaterial: "Time format only, such as 7pm against 7:00pm, 7 pm or 19:00." },
+  { field: "Size", material: "Different size, or a size heard by only one listener. Must ask, never ticket.", immaterial: "Size format only, such as size 12 against size: 12 or size twelve." },
+  { field: "Customer name", material: "A genuinely different name, a changed letter such as Amara against Amaka, or a name heard by only one listener. Must ask, never ticket.", immaterial: "Casing, or a minor spelling variant such as Okafor against Okaforr or Amara against Amarah." },
+];
+
+function nameSpellingVariant(a, b) {
+  const tokensA = normaliseWords(a) ? normaliseWords(a).split(" ") : [];
+  const tokensB = normaliseWords(b) ? normaliseWords(b).split(" ") : [];
+  if (!tokensA.length || tokensA.length !== tokensB.length) return false;
+  const soften = (token) => token.replace(/h$/, "").replace(/(.)\1+/g, "$1");
+  return tokensA.some((t, i) => t !== tokensB[i])
+    && tokensA.every((t, i) => soften(t) === soften(tokensB[i]));
+}
+
+// Classify one difference between two readings. Accepts a diff object
+// from compareTranscripts (listenerA and listenerB) or comparePasses
+// (passA and passB). Unknown fields fail safe as material, so a new
+// field can never slip through as a formatting note by accident.
+export function classifyDiff(diff) {
+  const field = diff && diff.field === "location" ? "address" : diff && diff.field;
+  const a = diff ? (diff.listenerA !== undefined ? diff.listenerA : diff.passA) : null;
+  const b = diff ? (diff.listenerB !== undefined ? diff.listenerB : diff.passB) : null;
+  const material = (reason) => ({ materiality: "material", material: true, action: "ask", reason });
+  const immaterial = (reason) => ({ materiality: "immaterial", material: false, action: "note", reason });
+  const present = (v) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length);
+  if (field === "qty" || field === "item") {
+    if (Number(a || 0) === Number(b || 0)) return immaterial("Same quantity, written differently.");
+    return material(field === "item"
+      ? "An item heard by only one reading changes what is dispatched."
+      : "A different quantity changes what is dispatched.");
+  }
+  if (field === "price") {
+    const list = (v) => (Array.isArray(v) ? [...v].map(Number).sort((x, y) => x - y) : present(v) ? [Number(v)] : []);
+    if (JSON.stringify(list(a)) === JSON.stringify(list(b))) return immaterial("Same quoted price, formatted differently.");
+    return material("A different quoted price, or a price heard by only one reading, changes what the customer expects to pay.");
+  }
+  if (field === "phone") {
+    if (present(a) && present(b) && normalisePhone(a) === normalisePhone(b)) {
+      return immaterial("Same phone digits, grouped differently or with the +234 prefix.");
+    }
+    return material("Different phone digits, or a number heard by only one reading, can send the rider to the wrong person.");
+  }
+  if (field === "address") {
+    if (present(a) && present(b) && normaliseAddressValue(a) === normaliseAddressValue(b)) {
+      return immaterial("Same address, with different casing, punctuation, abbreviation or word order.");
+    }
+    return material("A different address, or an address heard by only one reading, changes where the order goes.");
+  }
+  if (field === "time") {
+    if (present(a) && present(b) && normaliseTimeValue(a) === normaliseTimeValue(b)) {
+      return immaterial("Same delivery time, formatted differently.");
+    }
+    return material("A different delivery time, or a time heard by only one reading, changes when the order is needed.");
+  }
+  if (field === "size") {
+    if (present(a) && present(b) && Number(a) === Number(b)) return immaterial("Same size, formatted differently.");
+    return material("A different size, or a size heard by only one reading, changes what is packed.");
+  }
+  if (field === "name") {
+    if (present(a) && present(b) && normaliseWords(a) === normaliseWords(b)) {
+      return immaterial("Same name, with different casing or punctuation.");
+    }
+    if (present(a) && present(b) && nameSpellingVariant(a, b)) {
+      return immaterial("Minor name spelling variant, a doubled letter or trailing h or e. Recorded as a note, not a block.");
+    }
+    return material("A genuinely different name, or a name heard by only one reading, can hand the order to the wrong person.");
+  }
+  return material("Unknown field. Treated as material until it is defined, so it asks instead of guessing.");
+}
+
+export function classifyDifference(field, listenerA, listenerB) {
+  return classifyDiff({ field, listenerA, listenerB });
 }
 
 // Compare two readings field by field. Every disagreement carries a
@@ -188,6 +348,7 @@ function normalisePlace(place) {
 // "please confirm" is never used for a disagreement.
 export function comparePasses(passA, passB) {
   const diffs = [];
+  const immaterial = [];
   const byIdA = new Map(passA.items.map((i) => [i.id, i]));
   const byIdB = new Map(passB.items.map((i) => [i.id, i]));
   const ids = [...byIdA.keys(), ...[...byIdB.keys()].filter((id) => !byIdA.has(id))];
@@ -228,28 +389,38 @@ export function comparePasses(passA, passB) {
       question: `Quick check: is ${heard} the right phone number for delivery? Only one reading of your note caught a number. Please reply yes, or send the right one.`,
     });
   }
-  if (passA.size && passB.size && passA.size !== passB.size) {
+  if (passA.size && passB.size && classifyDifference("size", passA.size, passB.size).material) {
     diffs.push({
       field: "size", name: "Size", passA: passA.size, passB: passB.size,
       question: `Quick check on size: is it size ${passA.size} or size ${passB.size}? The two readings of your note differ. Please reply with the size you want.`,
     });
+  } else if (passA.size && passB.size && String(passA.size) !== String(passB.size)) {
+    immaterial.push({ field: "size", name: "Size", passA: passA.size, passB: passB.size, ...classifyDifference("size", passA.size, passB.size) });
   }
-  if (passA.time && passB.time && passA.time !== passB.time) {
+  if (passA.time && passB.time && classifyDifference("time", passA.time, passB.time).material) {
     diffs.push({
       field: "time", name: "Delivery time", passA: passA.time, passB: passB.time,
       question: `Quick check on timing: do you need it by ${passA.time} or by ${passB.time}? The two readings of your note differ. Please reply with the time.`,
     });
+  } else if (passA.time && passB.time && passA.time !== passB.time) {
+    immaterial.push({ field: "time", name: "Delivery time", passA: passA.time, passB: passB.time, ...classifyDifference("time", passA.time, passB.time) });
   }
-  const placeA = normalisePlace(passA.location);
-  const placeB = normalisePlace(passB.location);
-  if (placeA && placeB && placeA !== placeB && !placeA.includes(placeB) && !placeB.includes(placeA)) {
+  const placeA = normaliseAddressValue(passA.location);
+  const placeB = normaliseAddressValue(passB.location);
+  if (placeA && placeB && placeA !== placeB) {
     diffs.push({
       field: "location", name: "Delivery area", passA: passA.location, passB: passB.location,
       question: `Quick check on delivery: should it go to ${passA.location} or to ${passB.location}? The two readings of your note differ. Please reply with the right area.`,
     });
+  } else if (placeA && placeB && passA.location !== passB.location) {
+    immaterial.push({ field: "location", name: "Delivery area", passA: passA.location, passB: passB.location, ...classifyDifference("location", passA.location, passB.location) });
   }
+  if (phoneA && phoneB && phoneA === phoneB && passA.phone !== passB.phone) {
+    immaterial.push({ field: "phone", name: "Phone number", passA: passA.phone, passB: passB.phone, ...classifyDifference("phone", passA.phone, passB.phone) });
+  }
+  for (const diff of diffs) Object.assign(diff, classifyDiff(diff));
   const questions = diffs.map((d) => d.question);
-  return { agree: diffs.length === 0, diffs, questions, clarifyingQuestion: questions[0] || null };
+  return { agree: diffs.length === 0, diffs, immaterial, questions, clarifyingQuestion: questions[0] || null };
 }
 
 // Honest simulated ceilings. These are hard limits of this prototype,
@@ -264,6 +435,7 @@ export const SIMULATED_CEILINGS = [
   { label: "Live subnet calls", ceiling: "0", detail: "SN64 Chutes and SN75 Hippius are simulated adapters. No key, wallet, testnet registration or live call exists here." },
   { label: "Audio transcription", ceiling: "Manual or browser dependent", detail: "Uploaded audio plays locally in the browser with a waveform. Turning it into text is done by two human listeners typing what they hear, or optional browser dictation where the browser offers it. No server transcription and no live SN64 call." },
   { label: "Eval claim", ceiling: "20 synthetic cases", detail: "Written and labelled for this prototype. Not customer data and not a real world accuracy claim." },
+  { label: "Material benchmark", ceiling: "32 synthetic transcript pairs", detail: "Labelled material and immaterial pairs written for this prototype. Misses stay listed. Not customer data and not a real world accuracy claim." },
   { label: "Catalog", ceiling: `${CATALOG.length} demo items`, detail: "Items outside the demo catalog are held for a human, never substituted." },
   { label: "Judge edits", ceiling: `Quantity 0 to ${MAX_JUDGE_QTY}`, detail: "A judge edit simulates the customer answer for testing. It is not a customer confirmation." },
   { label: "Auto sent replies", ceiling: "0", detail: "A person copies and sends every reply. Nothing sends itself." },
@@ -575,7 +747,7 @@ function extractName(text) {
 }
 
 function extractAddress(text, fallback) {
-  const m = text.match(/(?:my address is|address is|deliver to|delivery to|send (?:it |them )?to)\s+([^.;?]+)/i);
+  const m = text.match(/(?:my address is|address is|deliver to|delivery to|send (?:it |them )?to)\s+([^.;?!]+)/i);
   let value = m ? m[1] : fallback;
   if (!value) return { value: null, evidence: null };
   value = value.trim()
@@ -599,7 +771,7 @@ export function extractOrderFields(transcript, catalog = CATALOG) {
   const name = extractName(text);
   const address = extractAddress(text, order.location);
   const timeAt = order.time ? text.toLowerCase().search(/\b(?:before|by|at)\s+\d/) : -1;
-  const phoneMatch = text.match(/(\+?234|0)[789][01]\d[\s-]?\d{3}[\s-]?\d{4}/);
+  const phoneMatch = text.match(PHONE_PATTERN);
   const phoneAt = phoneMatch ? phoneMatch.index : -1;
   const prices = order.priceMentionDetails.map((p) => ({
     itemId: p.itemIds[0] || null,
@@ -629,13 +801,7 @@ export function extractOrderFields(transcript, catalog = CATALOG) {
   };
 }
 
-function normaliseTime(time) {
-  return time ? String(time).toLowerCase().replace(/\s+/g, "").replace(/:00(?=(?:am|pm)?$)/, "") : null;
-}
-
-function normaliseWords(value) {
-  return value ? String(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : null;
-}
+const normaliseTime = normaliseTimeValue;
 
 const nairaText = (n) => "₦" + Number(n).toLocaleString("en-NG");
 
@@ -650,19 +816,37 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
   const b = extractOrderFields(transcriptB, catalog);
   const diffs = [];
   const agreed = [];
+  const immaterial = [];
 
+  // Material differences become diffs that ask and block the ticket.
+  // Immaterial differences, the same meaning written differently,
+  // become notes on an agreed field and never block. See
+  // MATERIALITY_RULES for the definition each field follows.
   const scalar = (field, label, valueA, valueB, evidenceA, evidenceB, normalise, ask) => {
     const normA = normalise(valueA);
     const normB = normalise(valueB);
     if (normA && normB && normA === normB) {
       agreed.push({ field, name: label, value: valueA, evidenceA, evidenceB });
+      if (String(valueA) !== String(valueB)) {
+        immaterial.push({
+          field, name: label, listenerA: valueA, listenerB: valueB,
+          evidenceA, evidenceB, ...classifyDifference(field, valueA, valueB),
+        });
+      }
     } else if (!normA && !normB) {
       // Neither listener heard it. That is missing information, not a
       // disagreement, and the ticket checks already ask for it.
+    } else if (valueA && valueB && !classifyDifference(field, valueA, valueB).material) {
+      agreed.push({ field, name: label, value: valueA, evidenceA, evidenceB });
+      immaterial.push({
+        field, name: label, listenerA: valueA, listenerB: valueB,
+        evidenceA, evidenceB, ...classifyDifference(field, valueA, valueB),
+      });
     } else {
       diffs.push({
         field, name: label, listenerA: valueA, listenerB: valueB,
         evidenceA, evidenceB, question: ask(valueA, valueB),
+        ...classifyDifference(field, valueA, valueB),
       });
     }
   };
@@ -688,6 +872,7 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
         field: "qty", id, name: itemA.name, listenerA: itemA.qty, listenerB: itemB.qty,
         evidenceA: itemA.evidence, evidenceB: itemB.evidence,
         question: `Quick check on the ${itemA.name}: is it ${itemA.qty} or ${itemB.qty}? Listener 1 heard ${itemA.qty} and Listener 2 heard ${itemB.qty}. Please reply with the number you want.`,
+        ...classifyDifference("qty", itemA.qty, itemB.qty),
       });
     } else {
       const heard = itemA || itemB;
@@ -696,6 +881,7 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
         listenerA: itemA ? itemA.qty : 0, listenerB: itemB ? itemB.qty : 0,
         evidenceA: itemA ? itemA.evidence : null, evidenceB: itemB ? itemB.evidence : null,
         question: `Quick check: did you want ${heard.qty} x ${heard.name}, or not at all? Only one listener heard it in your note. Please reply yes or no.`,
+        ...classifyDifference("item", itemA ? itemA.qty : 0, itemB ? itemB.qty : 0),
       });
     }
   }
@@ -732,11 +918,12 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
         listenerA: valuesA, listenerB: valuesB,
         evidenceA: entryA ? entryA.evidence : null, evidenceB: entryB ? entryB.evidence : null,
         question: `Quick check on the price for ${label}: Listener 1 heard ${heardA} and Listener 2 heard ${heardB}. Which price did you quote? Please reply with the price.`,
+        ...classifyDifference("price", valuesA, valuesB),
       });
     }
   }
 
-  scalar("address", "Delivery address", a.address, b.address, a.addressEvidence, b.addressEvidence, normaliseWords,
+  scalar("address", "Delivery address", a.address, b.address, a.addressEvidence, b.addressEvidence, normaliseAddressValue,
     (x, y) => x && y
       ? `Quick check on delivery: should it go to ${x} or to ${y}? The two listeners heard different addresses. Please reply with the right address.`
       : `Quick check on delivery: should it go to ${x || y}? Only one listener heard an address. Please reply yes, or send the right address.`);
@@ -748,7 +935,7 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
     (x, y) => x && y
       ? `Quick check on your phone number: is it ${x} or ${y}? The two listeners heard different numbers. Please reply with the right number.`
       : `Quick check: is ${x || y} the right phone number for delivery? Only one listener heard a number. Please reply yes, or send the right one.`);
-  scalar("size", "Size", a.size, b.size, null, null, (v) => v,
+  scalar("size", "Size", a.size, b.size, null, null, (v) => (v ? String(Number(v)) : null),
     (x, y) => x && y
       ? `Quick check on size: is it size ${x} or size ${y}? The two listeners heard different sizes. Please reply with the size you want.`
       : `Quick check on size: is it size ${x || y}? Only one listener heard a size. Please reply yes, or send the right size.`);
@@ -766,7 +953,7 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
 
   if (!diffs.length && a.items.length) {
     return {
-      status: "verified", agree: true, listenerA: a, listenerB: b, diffs, agreed,
+      status: "verified", agree: true, listenerA: a, listenerB: b, diffs, agreed, immaterial,
       questions, clarifyingQuestion: null,
       ticket: {
         name: a.name, address: a.address, time: a.time, phone: a.phone, size: a.size,
@@ -787,7 +974,7 @@ export function compareTranscripts(transcriptA, transcriptB, catalog = CATALOG) 
   }
   return {
     status: diffs.length ? "needs_clarification" : "hold",
-    agree: diffs.length === 0, listenerA: a, listenerB: b, diffs, agreed,
+    agree: diffs.length === 0, listenerA: a, listenerB: b, diffs, agreed, immaterial,
     questions, clarifyingQuestion, ticket: null,
   };
 }
@@ -897,6 +1084,101 @@ export function runEval(cases = EVAL_CASES) {
     synthetic: true, label: EVAL_LABEL, total, correct,
     accuracy: pct(correct), itemAccuracy: pct(itemCorrect),
     verdictAccuracy: pct(verdictCorrect), itemCorrect, verdictCorrect,
+    misses: results.filter((r) => !r.pass).map((r) => r.id),
+    results,
+  };
+}
+
+// Material disagreement benchmark. 32 synthetic transcript pairs,
+// written and labelled by hand for this prototype: 16 material pairs
+// that must ask and never ticket, and 16 immaterial pairs that must
+// verify without a false ask. They are not customer notes, not audio,
+// and not a real world accuracy claim. Three cases are known misses
+// today and stay in the set on purpose: a delivery instruction field
+// that is not extracted yet, "half dozen", and negation. Their notes
+// say so, and the runner lists them as misses instead of hiding them.
+export const MATERIAL_BENCHMARK_LABEL = "Synthetic labelled benchmark, written for this prototype. Not customer data and not a real world accuracy claim.";
+
+export const MATERIAL_BENCHMARK_CASES = [
+  // Material: must ask, never ticket.
+  { id: "mat-01", kind: "material", field: "qty", note: "Quantity differs, two against three jollof rice.", a: "My name is Amara Okafor. Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142.", b: "My name is Amara Okafor. Please send three jollof rice to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142." },
+  { id: "mat-02", kind: "material", field: "item", note: "Item present in one transcript only, zobo heard by Listener 2 alone.", a: "Please send two jollof rice to Yaba. My number is 0803 555 0142.", b: "Please send two jollof rice and one zobo to Yaba. My number is 0803 555 0142." },
+  { id: "mat-03", kind: "material", field: "item", note: "Different item heard, chicken against meat pie.", a: "Please send one chicken to Yaba. My number is 0803 555 0142.", b: "Please send one meat pie to Yaba. My number is 0803 555 0142." },
+  { id: "mat-04", kind: "material", field: "price", note: "Quoted price differs, 900 against 1200 naira for meat pie.", a: "Please send one meat pie to Yaba. Meat pie was 900 naira last time. My number is 0803 555 0142.", b: "Please send one meat pie to Yaba. Meat pie was 1200 naira last time. My number is 0803 555 0142." },
+  { id: "mat-05", kind: "material", field: "price", note: "Quoted price present in one transcript only.", a: "Please send one meat pie to Yaba. Meat pie was 900 naira last time. My number is 0803 555 0142.", b: "Please send one meat pie to Yaba. My number is 0803 555 0142." },
+  { id: "mat-06", kind: "material", field: "phone", note: "Phone digits differ in the last four digits.", a: "Please send two zobo to Yaba. My number is 0803 555 0142.", b: "Please send two zobo to Yaba. My number is 0803 555 0198." },
+  { id: "mat-07", kind: "material", field: "phone", note: "Phone number present in one transcript only.", a: "Please send two zobo to Yaba. My number is 0803 555 0142.", b: "Please send two zobo to Yaba." },
+  { id: "mat-08", kind: "material", field: "address", note: "Delivery address differs, Allen Avenue Ikeja against Yaba.", a: "Please send two jollof rice to 14 Allen Avenue, Ikeja. My number is 0803 555 0142.", b: "Please send two jollof rice to Yaba. My number is 0803 555 0142." },
+  { id: "mat-09", kind: "material", field: "address", note: "House number differs, 14 against 41 Allen Avenue.", a: "Please send two jollof rice to 14 Allen Avenue, Ikeja. My number is 0803 555 0142.", b: "Please send two jollof rice to 41 Allen Avenue, Ikeja. My number is 0803 555 0142." },
+  { id: "mat-10", kind: "material", field: "address", note: "Delivery address present in one transcript only.", a: "Please send two zobo to Yaba. My number is 0803 555 0142.", b: "Please send two zobo. My number is 0803 555 0142." },
+  { id: "mat-11", kind: "material", field: "time", note: "Delivery time differs, 7pm against 8pm.", a: "Please send two jollof rice to Yaba before 7pm. My number is 0803 555 0142.", b: "Please send two jollof rice to Yaba before 8pm. My number is 0803 555 0142." },
+  { id: "mat-12", kind: "material", field: "time", note: "Bare hour with no am or pm against 7pm. The meridiem is meaning, not formatting.", a: "Please send two jollof rice to Yaba before 7. My number is 0803 555 0142.", b: "Please send two jollof rice to Yaba before 7pm. My number is 0803 555 0142." },
+  { id: "mat-13", kind: "material", field: "size", note: "Size differs, size 12 against size 14.", a: "Please send one ankara two piece size 12 to Yaba. My number is 0803 555 0142.", b: "Please send one ankara two piece size 14 to Yaba. My number is 0803 555 0142." },
+  { id: "mat-14", kind: "material", field: "size", note: "Size present in one transcript only, sneakers size 43.", a: "Please send one sneakers size 43 to Ikeja. My number is 0803 555 0142.", b: "Please send one sneakers to Ikeja. My number is 0803 555 0142." },
+  { id: "mat-15", kind: "material", field: "name", note: "Changed letter in the name, Amara against Amaka. A different name, not a spelling variant.", a: "My name is Amara Okafor. Please send two zobo to Yaba. My number is 0803 555 0142.", b: "My name is Amaka Okafor. Please send two zobo to Yaba. My number is 0803 555 0142." },
+  { id: "mat-16", kind: "material", field: "instruction", note: "Known miss. Delivery instruction differs, gate against upstairs, but no instruction field is extracted yet, so both transcripts verify. Listed as a miss, not hidden.", a: "Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. Leave it at the gate. My number is 0803 555 0142.", b: "Please send two jollof rice to 14 Allen Avenue, Ikeja before 7pm. Bring it upstairs. My number is 0803 555 0142." },
+  // Immaterial: same meaning, must verify with no false ask.
+  { id: "imm-01", kind: "immaterial", field: "phone", note: "Phone prefix formatting, leading 0 against +234 with the same digits.", a: "Please send two zobo to Yaba. My number is 0803 555 0142.", b: "Please send two zobo to Yaba. My number is +234 803 555 0142." },
+  { id: "imm-02", kind: "immaterial", field: "phone", note: "Phone grouping, spaces against dashes with the same digits.", a: "Please send two zobo to Yaba. My number is 0803 555 0142.", b: "Please send two zobo to Yaba. My number is 0803-555-0142." },
+  { id: "imm-03", kind: "immaterial", field: "time", note: "Time format, 7pm against 7:00pm.", a: "Please send two jollof rice to Yaba before 7pm. My number is 0803 555 0142.", b: "Please send two jollof rice to Yaba before 7:00pm. My number is 0803 555 0142." },
+  { id: "imm-04", kind: "immaterial", field: "time", note: "Time format, 7pm against 19:00.", a: "Please send two jollof rice to Yaba before 7pm. My number is 0803 555 0142.", b: "Please send two jollof rice to Yaba before 19:00. My number is 0803 555 0142." },
+  { id: "imm-05", kind: "immaterial", field: "address", note: "Address casing and punctuation only.", a: "Please send two jollof rice to 14 Allen Avenue, Ikeja. My number is 0803 555 0142.", b: "Please send two jollof rice to 14 ALLEN AVENUE IKEJA. My number is 0803 555 0142." },
+  { id: "imm-06", kind: "immaterial", field: "address", note: "Address abbreviation, Avenue against Ave.", a: "Please send two jollof rice to 14 Allen Avenue, Ikeja. My number is 0803 555 0142.", b: "Please send two jollof rice to 14 Allen Ave, Ikeja. My number is 0803 555 0142." },
+  { id: "imm-07", kind: "immaterial", field: "address", note: "Address word order, area first against street first.", a: "Please send two jollof rice. Deliver to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142.", b: "Please send two jollof rice. Deliver to Ikeja, 14 Allen Avenue before 7pm. My number is 0803 555 0142." },
+  { id: "imm-08", kind: "immaterial", field: "name", note: "Name casing only.", a: "My name is Amara Okafor. Please send two zobo to Yaba. My number is 0803 555 0142.", b: "My name is AMARA OKAFOR. Please send two zobo to Yaba. My number is 0803 555 0142." },
+  { id: "imm-09", kind: "immaterial", field: "name", note: "Minor name spelling variant, Okafor against Okaforr, a doubled letter.", a: "My name is Amara Okafor. Please send two zobo to Yaba. My number is 0803 555 0142.", b: "My name is Amara Okaforr. Please send two zobo to Yaba. My number is 0803 555 0142." },
+  { id: "imm-10", kind: "immaterial", field: "qty", note: "Quantity as a word against a digit, two against 2.", a: "Please send two jollof rice to Yaba. My number is 0803 555 0142.", b: "Please send 2 jollof rice to Yaba. My number is 0803 555 0142." },
+  { id: "imm-11", kind: "immaterial", field: "price", note: "Price formatting, 1,200 naira against the naira sign with 1200.", a: "Please send one meat pie to Yaba. Meat pie was 1,200 naira. My number is 0803 555 0142.", b: "Please send one meat pie to Yaba. Meat pie was ₦1200. My number is 0803 555 0142." },
+  { id: "imm-12", kind: "immaterial", field: "item", note: "Item alias, jollof against jollof rice, same catalog item.", a: "Please send two jollof to Yaba. My number is 0803 555 0142.", b: "Please send two jollof rice to Yaba. My number is 0803 555 0142." },
+  { id: "imm-13", kind: "immaterial", field: "size", note: "Size format, size: 12 against size twelve.", a: "Please send one ankara two piece, size: 12, to Yaba. My number is 0803 555 0142.", b: "Please send one ankara two piece size twelve to Yaba. My number is 0803 555 0142." },
+  { id: "imm-14", kind: "immaterial", field: "formatting", note: "Casing and punctuation across the whole transcript only.", a: "Please send two zobo to Yaba! My number is 0803 555 0142.", b: "please send two zobo to Yaba. My number is 0803 555 0142." },
+  { id: "imm-15", kind: "immaterial", field: "qty", note: "Known miss, false ask. Half dozen against six meat pies is the same quantity, but half dozen is not in the quantity words yet, so it asks.", a: "Please send half dozen meat pies to Yaba. My number is 0803 555 0142.", b: "Please send six meat pies to Yaba. My number is 0803 555 0142." },
+  { id: "imm-16", kind: "immaterial", field: "item", note: "Known miss, false ask. No chicken against chicken simply absent is the same order, but negation is not handled yet, so it asks.", a: "No chicken please, just two jollof rice to Ikeja. My number is 0803 555 0142.", b: "Please send two jollof rice to Ikeja. My number is 0803 555 0142." },
+];
+
+// Run the labelled pairs through the same compareTranscripts the
+// ticket uses. A material case is caught only when no ticket is
+// issued and a material diff on the labelled field is what asks, so
+// an unrelated flag cannot claim the catch. An immaterial case is
+// verified correctly only when a verified ticket is issued. A false
+// ask is an immaterial case that asks anyway. Every miss is returned
+// with its transcripts and note.
+export function runMaterialBenchmark(cases = MATERIAL_BENCHMARK_CASES) {
+  const results = cases.map((c) => {
+    const result = compareTranscripts(c.a, c.b);
+    const materialDiffs = result.diffs.filter((d) => d.materiality === "material");
+    const caught = c.kind === "material"
+      && result.status !== "verified" && result.ticket === null
+      && materialDiffs.some((d) => d.field === c.field);
+    const verifiedCorrectly = c.kind === "immaterial" && result.status === "verified";
+    const falseAsk = c.kind === "immaterial" && result.status === "needs_clarification";
+    return {
+      id: c.id, kind: c.kind, field: c.field, note: c.note,
+      transcriptA: c.a, transcriptB: c.b,
+      expected: c.kind === "material" ? "ask, no ticket" : "verified, no false ask",
+      gotStatus: result.status,
+      pass: c.kind === "material" ? caught : verifiedCorrectly,
+      caught, verifiedCorrectly, falseAsk,
+      diffFields: result.diffs.map((d) => d.field),
+      immaterialFields: result.immaterial.map((d) => d.field),
+      clarifyingQuestion: result.clarifyingQuestion,
+    };
+  });
+  const materialCases = results.filter((r) => r.kind === "material");
+  const immaterialCases = results.filter((r) => r.kind === "immaterial");
+  const materialCaught = materialCases.filter((r) => r.caught).length;
+  const falseAsks = immaterialCases.filter((r) => r.falseAsk).length;
+  const verifiedCorrectly = immaterialCases.filter((r) => r.verifiedCorrectly).length;
+  const correct = results.filter((r) => r.pass).length;
+  const pct = (n, total) => (total ? Number(((n / total) * 100).toFixed(1)) : 0);
+  return {
+    synthetic: true, label: MATERIAL_BENCHMARK_LABEL,
+    total: results.length, correct, accuracy: pct(correct, results.length),
+    materialTotal: materialCases.length, materialCaught,
+    materialCaughtPct: pct(materialCaught, materialCases.length),
+    immaterialTotal: immaterialCases.length, falseAsks,
+    falseAskPct: pct(falseAsks, immaterialCases.length),
+    verifiedCorrectly, verifiedCorrectlyPct: pct(verifiedCorrectly, immaterialCases.length),
     misses: results.filter((r) => !r.pass).map((r) => r.id),
     results,
   };

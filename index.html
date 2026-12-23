@@ -39,6 +39,7 @@
     <button class="menu-row" type="button" data-goto="receipt" data-search="receipt proof fingerprint"><span class="menu-word">Receipt</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="menu-row" type="button" data-goto="lab" data-search="mechanism lab miners scoring"><span class="menu-word">Mechanism lab</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="menu-row" type="button" data-goto="eval" data-search="synthetic eval score cases"><span class="menu-word">Synthetic eval</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="benchmark" data-search="material disagreement benchmark ask immaterial"><span class="menu-word">Material benchmark</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </nav>
   <p class="menu-empty" id="menu-empty" hidden>No matches</p>
 </div>
@@ -228,8 +229,8 @@
       </table>
       </div>
       <ul>
-        <li><strong>Synthetic:</strong> the eval cases in the menu were written and labelled for this prototype. They are not customer notes and the score is not a real world accuracy claim.</li>
-        <li><strong>Simulated ceilings:</strong> checked score capped at 90 percent while subnet passes are simulated, 0 live subnet calls, transcription manual or browser dependent, 7 demo catalog items. The full ceiling list sits on every ticket and receipt.</li>
+        <li><strong>Synthetic:</strong> the eval cases and the material disagreement benchmark pairs in the menu were written and labelled for this prototype. They are not customer notes and the scores are not a real world accuracy claim. Benchmark misses stay listed on the benchmark page.</li>
+        <li><strong>Simulated ceilings:</strong> checked score capped at 90 percent while subnet passes are simulated, 0 live subnet calls, transcription manual or browser dependent, 20 synthetic eval cases, 32 synthetic benchmark pairs, 7 demo catalog items. The full ceiling list sits on every ticket and receipt.</li>
         <li><strong>Judge path:</strong> on a disagreement you can edit the clarifying question, type the answer, change ticket lines and re-verify. That simulates the customer answer for testing. It is not a customer confirmation.</li>
         <li><strong>Never:</strong> auto sending to a customer. A person approves every reply.</li>
       </ul>
@@ -243,6 +244,8 @@
         <p>One transcript can be wrong with nothing to catch it. Two independent transcripts turn mistakes into visible disagreements. Where both listeners heard the same items, quantities, prices, name, address and time, the ticket is verified against both. Where they differ, you ask the customer one exact question instead of dispatching a guess.</p></details>
       <details><summary>What happens when the listeners disagree?</summary>
         <p>No verified ticket is issued. You get the list of exact differing fields, what each listener heard, the evidence quote from each transcript, and one clarifying question you can copy to the customer. Fields both listeners agreed on are shown separately. Nothing is averaged or picked for you.</p></details>
+      <details><summary>What counts as a material disagreement?</summary>
+        <p>A difference that changes what is dispatched, where, when, to whom, or at what price: quantity, an item heard by only one listener, quoted price, phone digits, address, delivery time, size, or a genuinely different name. Those must ask and never become a ticket on a guess. The same meaning written differently does not block: casing, punctuation, phone grouping or the +234 prefix, 7pm against 7:00pm or 19:00, address abbreviations, price formatting, or a minor name spelling variant such as Okafor against Okaforr. The Material benchmark page in the menu measures both sides on 32 labelled synthetic pairs and lists its misses.</p></details>
       <details><summary>Are the Bittensor subnets live?</summary>
         <p>No. SN64 Chutes and SN75 Hippius are simulated adapters in this prototype, labelled simulated everywhere they appear. There is no live subnet call, API key, wallet or testnet registration. Wiring those is an owner step, listed in the table above.</p></details>
       <details><summary>Which items does it recognise?</summary>
@@ -254,7 +257,7 @@
     <div class="card roadmap" id="roadmap">
       <h3>Roadmap, in order</h3>
       <ol>
-        <li><strong>Now, real:</strong> local audio intake with waveform, two listener transcripts, field by field comparison, verified tickets with evidence, disagreement questions, judge edits and the synthetic eval.</li>
+        <li><strong>Now, real:</strong> local audio intake with waveform, two listener transcripts, field by field comparison, verified tickets with evidence, disagreement questions, judge edits, the synthetic eval and the material disagreement benchmark.</li>
         <li><strong>Next, owner step:</strong> wire the SN64 Chutes adapter with the owner's keys so a subnet pass can transcribe and extract alongside the human listeners, still labelled by source on every field.</li>
         <li><strong>Then:</strong> store proof receipts through SN75 Hippius so a ticket can be audited later, replacing the local checksum.</li>
         <li><strong>Then:</strong> real catalog import per shop, with the owner's own items and prices replacing the 7 item demo catalog.</li>
@@ -312,6 +315,11 @@
   <section class="view" id="view-eval" aria-label="Synthetic eval">
     <div class="section-head top"><h2>Synthetic eval</h2><p>20 written cases, labelled by hand, run through the same code as the ticket.</p></div>
     <div id="eval-body"><div class="card"><p>Running the synthetic cases.</p></div></div>
+  </section>
+
+  <section class="view" id="view-benchmark" aria-label="Material disagreement benchmark">
+    <div class="section-head top"><h2>Material disagreement benchmark</h2><p>When must two readings ask, and when is a difference only formatting? 32 labelled transcript pairs, run live through the same comparison as the ticket.</p></div>
+    <div id="benchmark-body"><div class="card"><p>Running the benchmark pairs.</p></div></div>
   </section>
 </main>
 

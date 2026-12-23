@@ -1,4 +1,4 @@
-import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration } from "./core.js";
+import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, MATERIALITY_RULES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, runMaterialBenchmark, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
@@ -325,6 +325,7 @@ function renderIntakeResult(result) {
         <div class="total"><span>Subtotal</span><span>${naira(t.subtotal)}</span></div>
         <p class="fine">Delivery fee is not included. HearProof never invents a fee the note did not settle.</p>
         <div class="meta" style="display:flex;gap:8px;flex-wrap:wrap">${facts}</div>
+        ${result.immaterial && result.immaterial.length ? `<div class="agreed-list"><h4>Formatting differences, noted not blocking</h4>${result.immaterial.map((d) => `<p><strong>${esc(d.name)}:</strong> ${esc(String(d.listenerA))} against ${esc(String(d.listenerB))}. ${esc(d.reason)}</p>`).join("")}</div>` : ""}
         ${stale.map(({ quoted, item }) => `<div class="flag"><svg viewBox="0 0 24 24"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4m0 3v.5"/></svg><span>Both listeners heard ${naira(quoted.value)} quoted for ${esc(item.name)}. The demo catalog price is ${naira(item.unitPrice)}. Confirm the price with the customer before dispatch.</span></div>`).join("")}
       </div>
       <div class="row">
@@ -354,7 +355,8 @@ function renderIntakeResult(result) {
         <p>${result.diffs.length} field${result.diffs.length === 1 ? "" : "s"} differ between the two transcripts. No verified ticket is issued and nothing is guessed. Send the question below, then compare again with the settled values.</p>
       </div>
       ${result.diffs.map((d) => `<div class="field-diff">
-        <h4>${esc(d.name)}${d.field === "qty" ? " quantity" : d.field === "price" ? " price" : ""}</h4>
+        <h4>${esc(d.name)}${d.field === "qty" ? " quantity" : d.field === "price" ? " price" : ""} <span class="chip warn">Material, must ask</span></h4>
+        <p class="fine">${esc(d.reason || "")}</p>
         <div class="diff-readings">
           <span><small>Listener 1 heard</small><strong>${esc(diffDisplay(d, "a"))}</strong></span>
           <span><small>Listener 2 heard</small><strong>${esc(diffDisplay(d, "b"))}</strong></span>
@@ -752,6 +754,66 @@ function renderEval() {
     <div class="card"><h3>All 20 synthetic cases</h3>${cases}</div>`;
 }
 renderEval();
+
+// Material disagreement benchmark page. Every number is computed live
+// from core.js on load, so the page cannot claim a metric the tests
+// do not also produce. Misses are shown with both transcripts.
+function renderBenchmark() {
+  const result = runMaterialBenchmark();
+  const metric = (label, value, detail, pct) => `<div class="bench-metric">
+      <span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(detail)}</small>
+      <div class="meter eval-meter"><span style="width:${pct}%"></span></div>
+    </div>`;
+  const rules = MATERIALITY_RULES.map((r) => `<tr>
+      <td>${esc(r.field)}</td><td>${esc(r.material)}</td><td>${esc(r.immaterial)}</td>
+    </tr>`).join("");
+  const statusText = (r) => r.gotStatus === "verified" ? "Verified ticket"
+    : r.gotStatus === "needs_clarification" ? "Asks, no ticket" : "Hold, no ticket";
+  const rows = result.results.map((r) => `<tr class="${r.pass ? "" : "bench-miss-row"}">
+      <td><strong>${esc(r.id)}</strong><small class="bench-note">${esc(r.note)}</small></td>
+      <td><span class="chip ${r.kind === "material" ? "warn" : ""}">${esc(r.kind)}</span></td>
+      <td>${esc(r.expected)}</td>
+      <td>${esc(statusText(r))}${r.diffFields.length ? `<small class="bench-note">Asked on: ${esc(r.diffFields.join(", "))}</small>` : ""}${r.immaterialFields.length ? `<small class="bench-note">Noted, not blocking: ${esc(r.immaterialFields.join(", "))}</small>` : ""}</td>
+      <td><span class="chip ${r.pass ? "" : "warn"}">${r.pass ? "Pass" : "Miss"}</span></td>
+    </tr>`).join("");
+  const misses = result.results.filter((r) => !r.pass).map((r) => `<div class="eval-case">
+      <div class="eval-case-head"><strong>${esc(r.id)} · ${esc(r.kind)} · ${esc(r.field)}</strong><span class="chip warn">Miss</span></div>
+      <p class="evidence">Listener 1: “${esc(r.transcriptA)}”</p>
+      <p class="evidence">Listener 2: “${esc(r.transcriptB)}”</p>
+      <p class="fine">Expected ${esc(r.expected)}. Got ${esc(statusText(r).toLowerCase())}. ${esc(r.note)}</p>
+      ${r.clarifyingQuestion ? `<p class="question">${esc(r.clarifyingQuestion)}</p>` : ""}
+    </div>`).join("");
+  $("#benchmark-body").innerHTML = `
+    <div class="card eval-summary">
+      <span class="chip warn">Synthetic pairs, labelled by hand</span>
+      <div class="eval-score"><strong>${result.accuracy}%</strong><span>${result.correct} of ${result.total} pairs handled as labelled</span></div>
+      <p>${esc(result.label)} Material pairs must ask and never ticket. Immaterial pairs are the same meaning written differently and must verify with no false ask. A material pair counts as caught only when the labelled field is what asks.</p>
+      <div class="bench-metrics">
+        ${metric("Material caught", `${result.materialCaughtPct}%`, `${result.materialCaught} of ${result.materialTotal} material pairs asked, no ticket`, result.materialCaughtPct)}
+        ${metric("False asks on immaterial", `${result.falseAskPct}%`, `${result.falseAsks} of ${result.immaterialTotal} immaterial pairs asked anyway`, result.falseAskPct)}
+        ${metric("Verified correctly", `${result.verifiedCorrectlyPct}%`, `${result.verifiedCorrectly} of ${result.immaterialTotal} immaterial pairs verified`, result.verifiedCorrectlyPct)}
+      </div>
+      <p class="fine">Misses: ${result.misses.length ? esc(result.misses.join(", ")) : "none"}. They stay listed below with both transcripts. Real customer audio, Pidgin and other languages are not covered by this synthetic set, and a delivery instruction field is not extracted yet.</p>
+    </div>
+    <div class="card">
+      <h3>What counts as material</h3>
+      <p class="fine">Material must ask and never ticket. Immaterial must not block, and is recorded as a note on the agreed field instead.</p>
+      <div class="real-table-wrap"><table class="real-table bench-table">
+        <thead><tr><th scope="col">Field</th><th scope="col">Material, must ask</th><th scope="col">Immaterial, must not block</th></tr></thead>
+        <tbody>${rules}</tbody>
+      </table></div>
+    </div>
+    <div class="card"><h3>Misses, listed honestly (${result.misses.length})</h3>${misses || "<p>No misses on this synthetic set.</p>"}</div>
+    <div class="card">
+      <h3>All ${result.total} synthetic pairs</h3>
+      <div class="real-table-wrap"><table class="real-table bench-table">
+        <thead><tr><th scope="col">Case</th><th scope="col">Label</th><th scope="col">Expected</th><th scope="col">Got</th><th scope="col">Result</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>
+    ${ceilingsCard()}`;
+}
+renderBenchmark();
 
 // Deep link for judges and screenshots, for example ?demo=chiamaka,
 // ?view=eval, or ?q=Please%20send%20two%20zobo%20to%20Yaba
