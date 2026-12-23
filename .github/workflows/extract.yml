@@ -1,25 +1,32 @@
-name: Extract
-on: [push, workflow_dispatch]
+name: Extract proof
+on:
+  push:
+    paths: ['*-proof.zip']
+  workflow_dispatch:
 permissions: {contents: write}
 jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract zip build
+      - name: Extract proof build, preserve screenshots and firebase
         run: |
           shopt -s nullglob
-          zips=(*.zip)
-          if [ ${#zips[@]} -eq 0 ]; then echo no-zip; exit 0; fi
-          mkdir -p /tmp/x
+          zips=(*-proof.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo no-proof-zip; exit 0; fi
+          mkdir -p /tmp/x /tmp/keep
+          if [ -f firebase-config.js ]; then cp firebase-config.js /tmp/keep/; fi
+          if [ -d screenshots ]; then cp -a screenshots /tmp/keep/; fi
           for z in "${zips[@]}"; do unzip -o -q "$z" -d /tmp/x; rm "$z"; done
           rm -rf /tmp/x/__MACOSX
           src=/tmp/x
-          while [ ! -f "$src/package.json" ] && [ ! -f "$src/index.html" ] && [ ! -f "$src/vercel.json" ]; do e=("$src"/*); if [ ${#e[@]} -eq 1 ] && [ -d "${e[0]}" ]; then src="${e[0]}"; else break; fi; done
-          rm -rf "$src/.git"
+          while [ ! -f "$src/package.json" ] && [ ! -f "$src/index.html" ] && [ ! -f "$src/vercel.json" ]; do e=("$src"/*/); if [ ${#e[@]} -eq 1 ] && [ -d "${e[0]}" ]; then src="${e[0]%/}"; else break; fi; done
+          rm -rf "$src/.git" "$src/.github" "$src/screenshots" "$src/firebase-config.js"
           cp -a "$src"/. .
+          if [ -f /tmp/keep/firebase-config.js ]; then cp /tmp/keep/firebase-config.js ./firebase-config.js; fi
+          if [ -d /tmp/keep/screenshots ]; then mkdir -p screenshots; cp -a /tmp/keep/screenshots/. screenshots/; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Extract ${zips[*]} build" || exit 0
+          git commit -m "Extract proof build, preserve screenshots and firebase" || exit 0
           git push
