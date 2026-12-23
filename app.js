@@ -164,7 +164,8 @@ function renderTicket() {
     ? "The two readings of this note disagree. The exact question for the customer is written below, with both readings named. Nothing is guessed."
     : baseSub;
   const items = order.items.map((i) => `<div class="line-item">
-      <div class="line-main"><strong>${i.qty} x ${esc(i.name)}</strong>
+      <span class="qty-badge" aria-hidden="true">${i.qty}<small>qty</small></span>
+      <div class="line-main"><strong>${esc(i.name)}</strong>
       <small class="evidence">Heard: “${esc(i.evidence)}”</small>
       <small>${naira(i.unitPrice)} each</small></div>
       <span class="amount">${naira(i.lineTotal)}</span>
@@ -198,7 +199,7 @@ function renderTicket() {
       <div class="meter"><span style="width:${verdict.confidence}%"></span></div>
     </div>
     ${disagreement}
-    <div class="card"><h3>What they ordered</h3>${items}
+    <div class="card ticket-card"><div class="ticket-stub"><span class="stub-icon"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg></span><div><h3>What they ordered</h3><small>Evidence under every line. Prices from the catalog.</small></div><span class="stub-count">${order.items.length} line${order.items.length===1?"":"s"}</span></div>${items}
       <div class="total"><span>Subtotal</span><span>${naira(order.subtotal)}</span></div>
       <p class="fine">Delivery fee is not included. HearProof never invents a fee the note did not settle.</p>
       <div class="meta" style="display:flex;gap:8px;flex-wrap:wrap">${facts}</div>
@@ -273,17 +274,18 @@ function renderProof() {
     </div>
     <div class="card"><h3>Checks that ran</h3>${checks}</div>`;
   $("#receipt-body").innerHTML = `
-    <div class="card"><h3>Receipt</h3>
+    <div class="card paper-receipt"><div class="receipt-head"><span class="stub-icon receipt"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg></span><div><h3>Proof receipt</h3><small>Keep this with the order. Edit shows in the fingerprint.</small></div><span class="receipt-stamp">Person<br>approves</span></div>
       <dl class="kv">
         <dt>Source</dt><dd>${esc(fromLabel)}</dd>
         <dt>Built</dt><dd>${at.toLocaleString("en-NG")}</dd>
         <dt>Verdict</dt><dd>${esc(verdict.verdict.replace("_", " "))} · ${verdict.confidence}%</dd>
         <dt>Subtotal</dt><dd>${naira(order.subtotal)}</dd>
         <dt>Two passes</dt><dd>${diffs.length ? `Disagree on ${diffs.length} field${diffs.length === 1 ? "" : "s"}` : "Agree"}</dd>
-        <dt>Fingerprint</dt><dd>hp_${fp}</dd>
+        <dt>Fingerprint</dt><dd class="fp-value">hp_${fp}</dd>
         <dt>Subnet calls</dt><dd>Simulated in this prototype</dd>
         <dt>Auto sent</dt><dd>Never</dd>
       </dl>
+      <div class="barcode" aria-hidden="true"></div><p class="barcode-label">hp_${fp} · simulated subnet receipt</p>
       ${verdict.clarifyingQuestion ? `<p class="question">${esc(verdict.clarifyingQuestion)}</p>` : ""}
       <p class="fine">The fingerprint is a local checksum of the note, items and verdict, so any later edit shows. It is not an on chain record yet. SN75 storage is the planned home for receipts once live adapters are wired.</p>
     </div>`;
@@ -350,6 +352,6 @@ renderEval();
 // ?view=eval, or ?q=Please%20send%20two%20zobo%20to%20Yaba
 const params = new URLSearchParams(location.search);
 const demo = SAMPLES.find((s) => s.id === params.get("demo"));
-if (demo) run(demo.transcript, `${demo.from} · ${demo.channel} · ${demo.seconds} seconds`);
+if (demo) { run(demo.transcript, `${demo.from} · ${demo.channel} · ${demo.seconds} seconds`); if (params.get("view")) show(params.get("view")); }
 else if (params.get("q")) run(params.get("q"), "Transcript from link");
 else if (params.get("view")) show(params.get("view"));

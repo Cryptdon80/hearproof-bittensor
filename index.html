@@ -6,8 +6,8 @@
 <title>HearProof. Voice notes in, verified order tickets out</title>
 <meta name="description" content="HearProof turns customer voice notes into order tickets with evidence, price checks and a proof receipt. Built for the 2026 Bittensor Global Hackathon, Track 3.">
 <script>(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=q||localStorage.getItem("hearproof-theme-original");document.documentElement.dataset.theme=(t==="dark"?"dark":"light");}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css?v=original-cream1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0f1e'/%3E%3Cpath d='M9 16h2l2-6 3 12 3-8 1.5 2H23' stroke='%237dd3fc' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=beautify1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ea580c'/%3E%3Cpath d='M9 16h2l2-6 3 12 3-8 1.5 2H23' stroke='%23fff8ec' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
 <header class="topbar">
@@ -82,13 +82,13 @@
       </div>
       <aside class="cine-cards" aria-label="How HearProof checks a note">
         <div class="glass-card">
-          <div class="glass-head"><span>Pass A</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+          <div class="glass-head"><span class="gh-label"><span class="gh-icon mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>Pass A</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
           <strong>SN64 Chutes</strong>
           <small>Simulated adapter. Reads items, quantities, place.</small>
-          <img class="glass-photo" src="assets/shop-counter.jpg" alt="Shop counter where a customer pays for an order" loading="lazy">
+          <div class="pass-visual" aria-hidden="true"><span class="pv-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="pv-lines"><b></b><b></b><b class="short"></b></span><span class="pv-check"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span></div>
         </div>
         <div class="glass-card">
-          <div class="glass-head"><span>Pass B</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+          <div class="glass-head"><span class="gh-label"><span class="gh-icon shield"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span>Pass B</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
           <div class="metric-row">
             <svg class="metric-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-value" cx="32" cy="32" r="27"/></svg>
             <div><strong>85%</strong><small>exact on 20 synthetic cases, labelled</small></div>
@@ -96,9 +96,9 @@
           <small>Local stand in today. Disagreement asks, never guesses.</small>
         </div>
         <div class="glass-card slim">
-          <div class="glass-head"><span>Receipt</span><span class="live-dot" aria-hidden="true"></span></div>
+          <div class="glass-head"><span class="gh-label"><span class="gh-icon receipt"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6"/></svg></span>Receipt</span><span class="live-dot" aria-hidden="true"></span></div>
           <strong>SN75 Hippius</strong>
-          <small>Simulated. Proof fingerprint on every ticket.</small>
+          <small>Simulated. Proof fingerprint on every ticket.</small><div class="fp-strip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         </div>
       </aside>
       <figure class="cine-photo"><img src="assets/shop-counter.jpg" alt="Customer paying at a shop counter" loading="lazy"><figcaption>Real shop counter. Sample photo, not a customer.</figcaption></figure>
@@ -111,19 +111,19 @@
 
     <div class="quick-actions" aria-label="Quick actions">
       <button type="button" data-scroll="samples-head">
-        <span class="qa-icon"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>
+        <span class="qa-icon tone-mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>
         <span>New ticket</span>
       </button>
       <button type="button" data-goto="ticket">
-        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg></span>
+        <span class="qa-icon tone-ticket"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg></span>
         <span>Ticket</span>
       </button>
       <button type="button" data-goto="verify">
-        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span>
+        <span class="qa-icon tone-verify"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span>
         <span>Verify</span>
       </button>
       <button type="button" data-goto="receipt">
-        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg></span>
+        <span class="qa-icon tone-receipt"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg></span>
         <span>Receipt</span>
       </button>
     </div>
@@ -211,6 +211,6 @@
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=original-cream1"></script>
+<script type="module" src="app.js?v=beautify1"></script>
 </body>
 </html>
