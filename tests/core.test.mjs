@@ -794,3 +794,21 @@ test("proof of functionality: three states, honest limits, menu word with arrow"
     assert.ok(css.includes(needle), "css missing " + needle);
   }
 });
+
+test("hamburger shows an X while the menu is open and lines when closed", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const btn = html.slice(html.indexOf('id="menu-btn"'), html.indexOf("</button>", html.indexOf('id="menu-btn"')));
+  assert.ok(btn.includes('aria-expanded="false"'), "menu starts closed");
+  assert.ok(btn.includes('aria-label="Open menu"'), "closed label");
+  assert.ok(btn.includes('class="icon-menu"') && btn.includes("M4 7h16M4 12h16M4 17h10"), "hamburger lines icon");
+  assert.ok(btn.includes('class="icon-close"') && btn.includes("M6 6l12 12M18 6 6 18"), "X icon");
+  assert.ok(css.includes(".hamburger .icon-close{display:none}"), "X hidden while closed");
+  assert.ok(css.includes('.hamburger[aria-expanded="true"] .icon-menu{display:none}'), "lines hidden while open");
+  assert.ok(css.includes('.hamburger[aria-expanded="true"] .icon-close{display:block}'), "X shown while open");
+  assert.ok(app.includes('menuBtn.setAttribute("aria-expanded", "true")'), "open sets aria-expanded true");
+  assert.ok(app.includes('menuBtn.setAttribute("aria-label", "Close menu")'), "open sets Close menu label");
+  assert.ok(app.includes('menuBtn.setAttribute("aria-expanded", "false")'), "close reverts aria-expanded");
+  assert.ok(app.includes('menuBtn.setAttribute("aria-label", "Open menu")'), "close reverts label");
+});

@@ -672,3 +672,9 @@ input[type=range]{width:100%;accent-color:var(--sky);height:32px}
 .proof-check p{margin:0}
 @media(min-width:900px){.proof-grid{grid-template-columns:repeat(3,1fr);align-items:start}}
 :root[data-theme="light"] .proof-card ul{color:#2c3a57}
+
+/* Hamburger becomes an X while the menu is open. The icon follows
+   aria-expanded, so every close path reverts it to hamburger lines. */
+.hamburger .icon-close{display:none}
+.hamburger[aria-expanded="true"] .icon-menu{display:none}
+.hamburger[aria-expanded="true"] .icon-close{display:block}
