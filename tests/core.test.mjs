@@ -327,8 +327,8 @@ test("menu words only: search on top, no top chips, small arrows", () => {
   assert.ok(!menu.includes('id="menu-new"') && !menu.includes('id="menu-voice"'), "action chips removed");
   assert.ok(!menu.includes("menu-foot"), "no footer copy in the menu");
   const rows = menu.match(/class="menu-row"/g) || [];
-  assert.equal(rows.length, 8);
-  for (const word of ["Home", "Ticket", "Verify", "Receipt", "Mechanism lab", "Synthetic eval", "Material benchmark"]) {
+  assert.equal(rows.length, 9);
+  for (const word of ["Home", "Ticket", "Verify", "Receipt", "Mechanism lab", "Synthetic eval", "Material benchmark", "Proof"]) {
     assert.match(menu, new RegExp(`<span class="menu-word">${word}</span>`));
   }
   assert.equal((menu.match(/class="menu-icon /g) || []).length, 0, "menu icons removed, words only");
@@ -765,4 +765,32 @@ test("super UI: prep view, wide image, menu word, simulated label kept", () => {
   assert.match(html, /subnets simulated/);
   assert.match(app, /benchmarkSensitivity\(\)/);
   assert.ok(!html.split('id="view-super"')[1].split("</main>")[0].includes("\u2014"));
+});
+
+test("proof of functionality: three states, honest limits, menu word with arrow", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const proof = html.split('id="view-proof"')[1].split("</main>")[0];
+  assert.match(html, /data-goto="proof"[^>]*><span class="menu-word">Proof<\/span><svg class="chev"/);
+  assert.match(proof, /Proof of Functionality/);
+  for (const state of ["Actually implemented and tested", "Demonstration sample or mocked", "Not yet implemented"]) {
+    assert.ok(proof.includes(state), "missing state " + state);
+  }
+  for (const needle of ["Audio upload stays local", "Two transcripts are compared field by field",
+    "32 labelled synthetic transcript pairs", "weighted score is 78.1 percent",
+    "SN64 Chutes and SN75 Hippius are simulated", "0 live subnet calls",
+    "No real ASR validation", "No Pidgin validation", "WhatsApp is not connected"]) {
+    assert.ok(proof.includes(needle), "proof missing " + needle);
+  }
+  assert.ok(proof.indexOf("Actually implemented and tested") < proof.indexOf("Demonstration sample or mocked"));
+  assert.ok(proof.indexOf("Demonstration sample or mocked") < proof.indexOf("Not yet implemented"));
+  assert.ok(!proof.includes("\u2014"), "no em dash in proof copy");
+  assert.ok(!app.includes('proof: "verify"'), "proof view is not aliased to verify");
+  const bench = runMaterialBenchmark();
+  assert.equal(bench.total, 32);
+  assert.equal(bench.weightedScore, 78.1);
+  for (const needle of [".proof-grid", ".proof-card", ".proof-real", ".proof-sample", ".proof-missing"]) {
+    assert.ok(css.includes(needle), "css missing " + needle);
+  }
 });

@@ -660,3 +660,15 @@ input[type=range]{width:100%;accent-color:var(--sky);height:32px}
 .superBtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 #view-super textarea{width:100%;box-sizing:border-box}
 @media(max-width:480px){.superWide img{height:170px}}
+
+/* Proof of Functionality: three honest states for portfolio review */
+.proof-grid{display:grid;gap:14px}
+.proof-card{margin-top:0}
+.proof-card>p{margin:0 0 12px}
+.proof-card ul{margin:0;padding-left:19px;display:grid;gap:11px;line-height:1.6;color:#d5def2}
+.proof-real{border-top:5px solid #2de6c8}
+.proof-sample{border-top:5px solid #ffb020}
+.proof-missing{border-top:5px solid #ff7a18}
+.proof-check p{margin:0}
+@media(min-width:900px){.proof-grid{grid-template-columns:repeat(3,1fr);align-items:start}}
+:root[data-theme="light"] .proof-card ul{color:#2c3a57}

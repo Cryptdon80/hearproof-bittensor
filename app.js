@@ -13,7 +13,7 @@ function toast(msg) {
   setTimeout(() => t.classList.remove("show"), 2600);
 }
 
-const ALIASES = { inbox: "home", proof: "verify" };
+const ALIASES = { inbox: "home" };
 function show(view) {
   view = ALIASES[view] || view;
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + view));

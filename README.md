@@ -70,3 +70,7 @@ Built during the hackathon window, starting 23 December 2026. No pre existing pr
 - Duplicate order check: same customer, same items, same place warns before prepping twice, shown as a labelled test on the sample note.
 - Research checked 2026-12-23: voice order tools at dev.to/laiba_ashfaq_4b3f4b363ad4/voice-order-taker-3j47, abrege.app/en/solution/whatsapp-business-voice-note-transcription, 3650hq.com and zella.com.ng. Lessons used: daily prep lists and CSV order sheets are the shop output that matters, buyer intent flags answer money first, and summaries must keep quantities, prices and addresses exact. Subnets stay simulated, no customer is messaged.
 - Tests 42 passing. Not deployed, not emailed.
+
+## Proof of Functionality, 2026-12-23
+- The Proof menu word opens a portfolio review view with three states: Actually implemented and tested (local audio upload and playback, two transcript field by field comparison, material disagreement rules, tested order extraction), Demonstration sample or mocked (synthetic material disagreement benchmark with 32 labelled pairs and a 78.1 percent weighted score, sample notes and eval, SN64 and SN75 simulated with 0 live calls), and Not yet implemented (no real ASR validation, no Pidgin validation, no live subnet integration, WhatsApp not connected).
+- Tests 43 passing. Fresh 390px screenshot at screenshots/proof-390.png. Not deployed.

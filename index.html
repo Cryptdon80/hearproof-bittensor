@@ -41,6 +41,7 @@
     <button class="menu-row" type="button" data-goto="eval" data-search="synthetic eval score cases"><span class="menu-word">Synthetic eval</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="menu-row" type="button" data-goto="super" data-search="sensitivity prep list buyer intent duplicate orders csv"><span class="menu-word">Prep and sensitivity</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="menu-row" type="button" data-goto="benchmark" data-search="material disagreement benchmark ask immaterial"><span class="menu-word">Material benchmark</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="menu-row" type="button" data-goto="proof" data-search="proof functionality implemented sample mocked not yet"><span class="menu-word">Proof</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </nav>
   <p class="menu-empty" id="menu-empty" hidden>No matches</p>
 </div>
@@ -350,6 +351,42 @@
       <textarea id="intent-text" rows="4"></textarea>
       <div class="superBtns"><button type="button" id="intent-btn">Check intent</button></div>
       <div id="intent-body" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="view" id="view-proof" aria-label="Proof of Functionality">
+    <div class="section-head top"><h2>Proof of Functionality</h2><p>For portfolio review. Every claim a reviewer might test sits in one of three states, so working code, demonstration material, and work not built yet stay apart.</p></div>
+    <div class="proof-grid">
+      <article class="card proof-card proof-real">
+        <p><span class="chip">Actually implemented and tested</span></p>
+        <ul>
+          <li><strong>Audio upload stays local.</strong> Choose a voice note file, play it in this browser, and see its waveform, duration and size. This page does not upload the file to a server.</li>
+          <li><strong>Two transcripts are compared field by field.</strong> Items, quantities, quoted prices, name, address, delivery time, phone and size are extracted from Listener 1 and Listener 2. Agreement becomes a verified ticket with evidence quotes from both. Disagreement becomes one clarifying question naming the exact differing fields. Nothing is guessed.</li>
+          <li><strong>Material disagreement rules run in the same comparison.</strong> A difference that changes dispatch, place, time, person or price must ask. Formatting only differences are noted and do not block. The benchmark page runs those rules live.</li>
+          <li><strong>Order extraction and price checks are rule based and tested</strong> against the 7 item demo catalog. Unknown items are held for a human, never substituted.</li>
+        </ul>
+      </article>
+      <article class="card proof-card proof-sample">
+        <p><span class="chip warn">Demonstration sample or mocked</span></p>
+        <ul>
+          <li><strong>The material disagreement benchmark is synthetic.</strong> It uses 32 labelled synthetic transcript pairs, written for this prototype. The weighted score is 78.1 percent and the raw score is 29 of 32, with misses listed on the benchmark page. Neither number is a real world accuracy claim.</li>
+          <li><strong>Sample notes, the 20 case synthetic eval and demo catalog prices</strong> are demonstration material, not customer orders or a real shop catalog.</li>
+          <li><strong>SN64 Chutes and SN75 Hippius are simulated.</strong> Local stand ins do the work shown here, the receipt fingerprint is a local checksum, and there have been 0 live subnet calls.</li>
+          <li><strong>The judge answer path simulates a customer reply</strong> for testing. It is not a customer confirmation.</li>
+        </ul>
+      </article>
+      <article class="card proof-card proof-missing">
+        <p><span class="chip warn">Not yet implemented</span></p>
+        <ul>
+          <li><strong>No real ASR validation.</strong> HearProof does not transcribe uploaded audio itself. Two people type what they hear, or optional browser dictation is used where the browser offers it. Accuracy and privacy then belong to that browser service.</li>
+          <li><strong>No Pidgin validation.</strong> The synthetic sets cover no real audio, Pidgin or other languages, so no claim is made for them.</li>
+          <li><strong>Live SN64 and SN75 integration is not wired.</strong> There is no live subnet call, API key, wallet or testnet registration, and the simulated count stays at 0 live calls.</li>
+          <li><strong>WhatsApp is not connected.</strong> Replies are drafted for a person to copy, paste and send. Nothing auto sends. A real shop catalog import is also still to build.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="card proof-check">
+      <h3>Reviewer check</h3>
+      <p>On Home, load the disagreeing example and compare both transcripts. Then open Material benchmark from the menu and check the 32 synthetic pairs, the 78.1 percent weighted score and the listed misses.</p>
     </div>
   </section>
 </main>

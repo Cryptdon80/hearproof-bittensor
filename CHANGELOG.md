@@ -54,3 +54,8 @@ Plain benchmark accuracy charged a material miss (false ticket risk) the same as
 - Duplicate order check: same customer, same items, same place warns before prepping twice, shown as a labelled test on the sample note.
 - Research checked 2026-12-23: voice order tools at dev.to/laiba_ashfaq_4b3f4b363ad4/voice-order-taker-3j47, abrege.app/en/solution/whatsapp-business-voice-note-transcription, 3650hq.com and zella.com.ng. Lessons used: daily prep lists and CSV order sheets are the shop output that matters, buyer intent flags answer money first, and summaries must keep quantities, prices and addresses exact. Subnets stay simulated, no customer is messaged.
 - Tests 42 passing. Not deployed, not emailed.
+
+## Proof of Functionality, 2026-12-23
+- Added a visible Proof of Functionality view for portfolio review, reached from the hamburger menu by the word Proof with its small arrow. Three states only: Actually implemented and tested, Demonstration sample or mocked, and Not yet implemented. The old proof alias to Verify was removed so the Proof view opens directly, including by the view query.
+- Implemented state covers local audio upload and playback, two transcript field by field comparison, material disagreement rules and tested order extraction. Sample state states plainly that the material disagreement benchmark is synthetic with 32 labelled pairs and a 78.1 percent weighted score, and that SN64 and SN75 are simulated with 0 live calls. Not yet state states no real ASR validation, no Pidgin validation, no live subnet integration, and WhatsApp not connected.
+- Tests 43 passing, including a proof view test that cross checks the benchmark total and weighted score. Fresh 390px screenshot at screenshots/proof-390.png. Not deployed.
