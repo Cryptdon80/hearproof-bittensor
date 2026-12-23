@@ -354,6 +354,20 @@
       <div class="superBtns"><button type="button" id="intent-btn">Check intent</button></div>
       <div id="intent-body" aria-live="polite"></div>
     </div>
+    <div class="super2Grid">
+      <div class="card super2Card">
+        <h3>Kitchen triage queue</h3>
+        <p class="fine">Sample notes ranked by what blocks the kitchen first. Held orders lead, then promised times and missing contact details.</p>
+        <div id="triage-body" aria-live="polite"></div>
+      </div>
+      <div class="card super2Card">
+        <h3>Proof chain and route plan</h3>
+        <p class="fine">Each ticket links to the one before it. Edit an earlier ticket and the chain check fails by name. Subnet steps stay simulated, 0 live calls.</p>
+        <div id="chain-body" aria-live="polite"></div>
+        <div class="superBtns"><button type="button" id="chain-copy-btn">Copy proof packet</button></div>
+        <p class="fine" id="chain-msg" aria-live="polite"></p>
+      </div>
+    </div>
   </section>
   <section class="view" id="view-proof" aria-label="Proof of Functionality">
     <div class="section-head top"><h2>Proof of Functionality</h2><p>For portfolio review. Every claim a reviewer might test sits in one of three states, so working code, demonstration material, and work not built yet stay apart.</p></div>
@@ -364,6 +378,7 @@
           <li><strong>Audio upload stays local.</strong> Choose a voice note file, play it in this browser, and see its waveform, duration and size. This page does not upload the file to a server.</li>
           <li><strong>Two transcripts are compared field by field.</strong> Items, quantities, quoted prices, name, address, delivery time, phone and size are extracted from Listener 1 and Listener 2. Agreement becomes a verified ticket with evidence quotes from both. Disagreement becomes one clarifying question naming the exact differing fields. Nothing is guessed.</li>
           <li><strong>Material disagreement rules run in the same comparison.</strong> A difference that changes dispatch, place, time, person or price must ask. Formatting only differences are noted and do not block. The benchmark page runs those rules live.</li>
+          <li><strong>Kitchen triage, proof chain and route plan run locally.</strong> Sample tickets are ranked by blockers, linked by a checksum chain that fails if an earlier ticket changes, and routed through simulated subnet steps with 0 live calls.</li>
           <li><strong>Order extraction and price checks are rule based and tested</strong> against the 7 item demo catalog. Unknown items are held for a human, never substituted.</li>
         </ul>
       </article>

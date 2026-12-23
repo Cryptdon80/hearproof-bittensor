@@ -8,7 +8,7 @@
     ["sleek-orb sleek-orb-a","sleek-orb sleek-orb-b"].forEach(function(c){var s=document.createElement("span");s.className=c;s.setAttribute("aria-hidden","true");hero.appendChild(s);});
     var sig=document.createElement("div");sig.className="sleek-signature";sig.setAttribute("aria-hidden","true");sig.innerHTML="<i></i><i></i><i></i><b></b>";hero.appendChild(sig);
   }
-  var sel=".hero-visual,.hero-card,.stat-card,.showcase-card,.minicard,.pinnedCard,.deal-dashboard,.dashboard,.callcard,.dash-card,.receipt,.coach-card,.float-cards>*,.hero .card,.hero .panel,.score-card,.voice-orb,.heroOrb";
+  var sel=".super2Card,.hero-visual,.hero-card,.stat-card,.showcase-card,.minicard,.pinnedCard,.deal-dashboard,.dashboard,.callcard,.dash-card,.receipt,.coach-card,.float-cards>*,.hero .card,.hero .panel,.score-card,.voice-orb,.heroOrb";
   var cards=[].slice.call(document.querySelectorAll(sel)).slice(0,14);
   cards.forEach(function(el,i){el.classList.add("sleek-tilt");if(i<3&&!reduced)el.classList.add("sleek-float");});
   if(reduced)return;

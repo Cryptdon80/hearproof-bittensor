@@ -59,3 +59,13 @@ Plain benchmark accuracy charged a material miss (false ticket risk) the same as
 - Added a visible Proof of Functionality view for portfolio review, reached from the hamburger menu by the word Proof with its small arrow. Three states only: Actually implemented and tested, Demonstration sample or mocked, and Not yet implemented. The old proof alias to Verify was removed so the Proof view opens directly, including by the view query.
 - Implemented state covers local audio upload and playback, two transcript field by field comparison, material disagreement rules and tested order extraction. Sample state states plainly that the material disagreement benchmark is synthetic with 32 labelled pairs and a 78.1 percent weighted score, and that SN64 and SN75 are simulated with 0 live calls. Not yet state states no real ASR validation, no Pidgin validation, no live subnet integration, and WhatsApp not connected.
 - Tests 43 passing, including a proof view test that cross checks the benchmark total and weighted score. Fresh 390px screenshot at screenshots/proof-390.png. Not deployed.
+
+## Super cycle 2, 2026-12-23
+- Research: Bittensor Global Track 3 rubric from HackQuest and event summaries. Product relevance 20, effective use of subnets 20, creativity 15, technical execution 15, design and UX 10, competitive advantage 10, growth 10, with bonus points for several subnets. Sources: https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon and https://dapp.ing/hackathons/bittensor-global-hackathon-2026
+- Competitor lesson: Track 2 tools are crowded with dashboards and explorers, so HearProof stays a consumer outcome. Two readings, one ticket or one question.
+- Added kitchen triage queue: held first, then promised time, missing phone or place, delivery fee asks and ticket size, each row with reasons and the next action.
+- Added proof chain: tickets link by local checksum, verifyProofChain fails by index if an earlier ticket body changes, copyable proof packet with queue, chain and route.
+- Added multi subnet route plan: transcribe, cross check, ask once on disagreement, price check, store proof, with planning time estimates and 0 live subnet calls stated.
+- Motion: new cards use the sleek 3D tilt layer with a gradient edge and reduced motion guard. Hamburger lines become an X while open, menu words with small arrows unchanged.
+- Honest limits kept: SN64 and SN75 simulated, no real ASR validation, no Pidgin validation, WhatsApp not connected, sample notes are demonstration material.
+- Tests 48 passing. Writeup note: lead the demo with a disagreeing note, show the triage queue, then break the proof chain on purpose and show the fail index. Do not claim live subnet use.

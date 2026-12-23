@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   SAMPLES, EVAL_CASES, parseOrder, secondPassParse, comparePasses,
-  verifyOrder, buildReply, scoreMiner, rewardSplit, fingerprint, runEval,
+  verifyOrder, buildReply, scoreMiner, rewardSplit, fingerprint, runEval, triageQueue, proofChain, verifyProofChain, subnetRoutePlan,
 } from "../core.js";
 
 test("sample one parses quantities, phone, place and time", () => {
@@ -811,4 +811,42 @@ test("hamburger shows an X while the menu is open and lines when closed", () => 
   assert.ok(app.includes('menuBtn.setAttribute("aria-label", "Close menu")'), "open sets Close menu label");
   assert.ok(app.includes('menuBtn.setAttribute("aria-expanded", "false")'), "close reverts aria-expanded");
   assert.ok(app.includes('menuBtn.setAttribute("aria-label", "Open menu")'), "close reverts label");
+});
+
+test("super2: triage puts held and blocked orders first with reasons", () => {
+  const entries = SAMPLES.map((s) => ({ from: s.from, order: parseOrder(s.transcript), status: "ready" }));
+  entries[2].status = "held";
+  const q = triageQueue(entries);
+  assert.equal(q.rows[0].from, SAMPLES[2].from);
+  assert.equal(q.held, 1); assert.equal(q.ready, 2);
+  assert.ok(q.rows.every((r) => r.reasons.length && r.nextAction.length));
+  assert.match(q.note, /never dispatches/);
+});
+test("super2: proof chain verifies and tampering fails by index", () => {
+  const entries = SAMPLES.map((s) => ({ from: s.from, order: parseOrder(s.transcript), status: "ready" }));
+  const chain = proofChain(entries);
+  assert.equal(verifyProofChain(chain).ok, true);
+  assert.equal(chain.links[1].prev, chain.links[0].hash);
+  const bad = JSON.parse(JSON.stringify(chain)); bad.links[1].body = "changed";
+  const check = verifyProofChain(bad);
+  assert.equal(check.ok, false); assert.equal(check.at, 1);
+  assert.match(chain.note, /not a blockchain/);
+});
+test("super2: route plan adds an ask step on disagreement and stays simulated", () => {
+  const calm = subnetRoutePlan({ seconds: 18, items: 2 });
+  const held = subnetRoutePlan({ seconds: 18, items: 2, disagreement: true });
+  assert.equal(held.steps.length, calm.steps.length + 1);
+  assert.ok(held.steps.some((s) => s.step === "Ask once"));
+  assert.equal(held.liveCalls, 0);
+  assert.match(held.note, /0 live subnet calls/);
+});
+test("super2 UI: triage, chain, tilt card, honest limits, no em dash", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const sleek = readFileSync(new URL("../sleek-3d.js", import.meta.url), "utf8");
+  for (const needle of ["Kitchen triage queue", "Proof chain and route plan", "super2Card", "0 live calls"]) assert.ok(html.includes(needle), needle);
+  for (const needle of ["triageQueue(entries)", "verifyProofChain(chain)", "subnetRoutePlan"]) assert.ok(app.includes(needle), needle);
+  assert.ok(css.includes(".super2Card")); assert.ok(sleek.includes(".super2Card"));
+  assert.ok(!html.includes("\u2014"));
 });

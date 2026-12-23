@@ -1,4 +1,4 @@
-import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, MATERIALITY_RULES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, runMaterialBenchmark, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration, benchmarkSensitivity, weightedScoreFor, buyerIntent, prepList, findDuplicateOrders, ordersCsv } from "./core.js";
+import { SAMPLES, ROUTES, SIMULATED_CEILINGS, MAX_JUDGE_QTY, MATERIALITY_RULES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, runMaterialBenchmark, applyJudgeEdits, editedQuestions, diffKey, compareTranscripts, formatBytes, formatDuration, benchmarkSensitivity, weightedScoreFor, buyerIntent, prepList, findDuplicateOrders, ordersCsv, triageQueue, proofChain, verifyProofChain, subnetRoutePlan } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
@@ -930,4 +930,30 @@ if (intakeParam === "agree" || intakeParam === "disagree") {
   }
   $("#intent-btn").addEventListener("click", renderIntent);
   renderIntent();
+})();
+
+// Super cycle 2 wiring: triage, proof chain, route plan.
+(function () {
+  const entries = SAMPLES.map((s) => {
+    const order = parseOrder(s.transcript);
+    const verdict = verifyOrder(order, secondPassParse(s.transcript));
+    return { from: s.from, order, status: verdict.verdict === "ready" ? "ready" : "held" };
+  });
+  const queue = triageQueue(entries);
+  $("#triage-body").innerHTML = queue.rows.map((r, i) =>
+    `<div class="super2Row"><span><b>${i + 1}. ${esc(r.from)}</b> ${esc(r.items.join(", "))}<br><span class="fine">${esc(r.reasons.join("; "))}. ${esc(r.nextAction)}</span></span><span class="super2Score">${r.urgency}</span></div>`).join("")
+    + `<p class="fine">${queue.ready} ready, ${queue.held} held, ${naira(queue.totalValue)} total. ${esc(queue.note)}</p>`;
+  const chain = proofChain(entries);
+  const check = verifyProofChain(chain);
+  const route = subnetRoutePlan({ seconds: 18, items: 2, disagreement: queue.held > 0 });
+  $("#chain-body").innerHTML =
+    `<p><span class="super2Score">${check.ok ? "Pass" : "Fail"}</span> chain head <b>${esc(chain.head)}</b> across ${chain.count} tickets.</p>`
+    + chain.links.map((l) => `<div class="super2Row"><span>${esc(l.from)}</span><span>${esc(l.prev)} to <b>${esc(l.hash)}</b></span></div>`).join("")
+    + route.steps.map((s) => `<div class="super2Row"><span><b>${esc(s.step)}</b><br><span class="fine">${esc(s.route)}. ${esc(s.why)}.</span></span><span>${s.estSeconds}s</span></div>`).join("")
+    + `<p class="fine">Route estimate ${route.estSeconds} seconds, ${route.liveCalls} live subnet calls. ${esc(chain.note)} ${esc(route.note)}</p>`;
+  $("#chain-copy-btn").addEventListener("click", async () => {
+    const packet = JSON.stringify({ queue, chain, check, route }, null, 2);
+    try { await navigator.clipboard.writeText(packet); $("#chain-msg").textContent = "Proof packet copied. Sample tickets, simulated subnets, limits inside."; }
+    catch { $("#chain-msg").textContent = "Copy was blocked by the browser. The chain is on screen to copy by hand."; }
+  });
 })();
