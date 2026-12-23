@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HearProof. Voice notes in, verified order tickets out</title>
 <meta name="description" content="HearProof turns customer voice notes into order tickets with evidence, price checks and a proof receipt. Built for the 2026 Bittensor Global Hackathon, Track 3.">
-<script>(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=q||localStorage.getItem("hearproof-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css">
+<script>(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=q||localStorage.getItem("hearproof-theme-original");document.documentElement.dataset.theme=(t==="dark"?"dark":"light");}catch(e){}})();</script>
+<link rel="stylesheet" href="styles.css?v=original-cream1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0f1e'/%3E%3Cpath d='M9 16h2l2-6 3 12 3-8 1.5 2H23' stroke='%237dd3fc' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -15,131 +15,121 @@
     <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h2.5L8 6l3 12 3-8 1.6 2H21"/></svg></span>
     <span>Hear<em>Proof</em></span>
   </a>
-  <button class="theme-toggle" id="theme-btn" type="button" aria-label="Switch to light mode" aria-pressed="false">
+  <button class="theme-toggle" id="theme-btn" type="button" aria-label="Switch to dark mode" aria-pressed="false">
     <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
   </button>
   <button class="hamburger" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu-panel">
-    <svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-    <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
   </button>
 </header>
 
 <div class="menu-panel" id="menu-panel" hidden>
-  <div class="menu-top">
-    <label class="menu-search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-      <span class="sr">Search menu</span>
-      <input id="menu-search" type="search" placeholder="Search" autocomplete="off" enterkeyhint="go">
-    </label>
-  </div>
   <nav aria-label="Menu">
-    <button class="menu-row" type="button" data-goto="home" data-search="home inbox notes start"><span class="menu-word">Home</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="menu-row" type="button" data-goto="ticket" data-search="ticket order orders"><span class="menu-word">Ticket</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="menu-row" type="button" data-goto="verify" data-search="verify check evidence proof"><span class="menu-word">Verify</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="menu-row" type="button" data-goto="receipt" data-search="receipt proof fingerprint"><span class="menu-word">Receipt</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="menu-row" type="button" data-goto="lab" data-search="mechanism lab miners scoring"><span class="menu-word">Mechanism lab</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="menu-row" type="button" data-goto="eval" data-search="synthetic eval score cases"><span class="menu-word">Synthetic eval</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="menu-row" type="button" data-goto="super" data-search="sensitivity prep list buyer intent duplicate orders csv"><span class="menu-word">Prep and sensitivity</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="menu-row" type="button" data-goto="benchmark" data-search="material disagreement benchmark ask immaterial"><span class="menu-word">Material benchmark</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="menu-row" type="button" data-goto="proof" data-search="proof functionality implemented sample mocked not yet"><span class="menu-word">Proof</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" data-goto="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg><span>Home</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" data-goto="ticket"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg><span>Ticket</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" data-goto="verify"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg><span>Verify</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" data-goto="receipt"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg><span>Receipt</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" data-goto="lab"><svg viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v5.2L5 18.6A1.9 1.9 0 0 0 6.7 21h10.6a1.9 1.9 0 0 0 1.7-2.4L13.5 8.7V3.5"/><path d="M7.8 15h8.4"/></svg><span>Mechanism lab</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" data-goto="eval"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V6M17 20v-9"/></svg><span>Synthetic eval</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
   </nav>
-  <p class="menu-empty" id="menu-empty" hidden>No matches</p>
+  <p class="menu-foot">Bittensor Global Hackathon, Track 3. Subnet calls are simulated in this prototype.</p>
 </div>
 
 <main>
   <section class="view active" id="view-home" aria-label="Home">
-    <div class="dash-card">
-      <div>
+    <div class="dash-card cine">
+      <div class="cine-glow" aria-hidden="true"></div>
+      <svg class="voice-orb" viewBox="0 0 320 320" aria-hidden="true">
+        <defs>
+          <radialGradient id="orbCore" cx="42%" cy="38%" r="72%">
+            <stop offset="0%" stop-color="#ffe9bd"/>
+            <stop offset="34%" stop-color="#f5b95e"/>
+            <stop offset="68%" stop-color="#8a4d1d"/>
+            <stop offset="100%" stop-color="#1c1006"/>
+          </radialGradient>
+          <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#fff3d6"/>
+            <stop offset="55%" stop-color="#ffb347"/>
+            <stop offset="100%" stop-color="#ff7a2f"/>
+          </linearGradient>
+        </defs>
+        <circle class="orb-ring r1" cx="160" cy="160" r="146"/>
+        <circle class="orb-ring r2" cx="160" cy="160" r="122"/>
+        <path class="orb-face" d="M196 52c44 18 68 58 64 104-2 26-12 44-24 58l8 34c1 8-5 14-13 14h-58c-9 0-15-7-14-15l3-30c-34-8-58-34-64-70-7-45 18-86 60-101 13-5 27-3 38 6z"/>
+        <path class="orb-visor" d="M104 138c34-20 86-22 128-2"/>
+        <g class="orb-wave">
+          <rect x="118" y="196" width="7" height="26" rx="3.5"/>
+          <rect x="134" y="186" width="7" height="46" rx="3.5"/>
+          <rect x="150" y="176" width="7" height="66" rx="3.5"/>
+          <rect x="166" y="188" width="7" height="42" rx="3.5"/>
+          <rect x="182" y="198" width="7" height="22" rx="3.5"/>
+        </g>
+        <circle class="orb-dot" cx="160" cy="160" r="5"/>
+      </svg>
+      <div class="cine-copy">
         <div class="dash-top">
-          <span class="status-pill"><span class="pulse" aria-hidden="true"></span>Real local voice intake, simulated subnets</span>
+          <span class="status-pill"><span class="pulse" aria-hidden="true"></span>Bittensor Track 3, simulated subnets</span>
         </div>
         <p class="eyebrow">For shops that sell by voice note</p>
         <h1>Voice notes in.<br><span class="grad">Verified tickets out.</span></h1>
-        <p class="lede">Upload a voice note and play it here. Two listeners type what they hear. Where they agree, you get a verified ticket. Where they disagree, you get a question, not a guess.</p>
+        <p class="lede">Two independent passes read every note. Where they agree, you get an order ticket. Where they disagree, you get a question, not a guess.</p>
         <div class="hero-stats">
           <div><strong id="stat-ready">0</strong><span>tickets ready</span></div>
           <div><strong id="stat-ask">0</strong><span>need one check</span></div>
           <div><strong>0</strong><span>auto sent</span></div>
         </div>
       </div>
-    </div>
-
-    <div class="quick-actions" id="quick-actions" aria-label="Quick actions">
-      <button type="button" class="qa qa-amber is-active" data-scroll="voice-intake" aria-current="true">
-        <span class="qa-icon"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>
-        <span class="qa-label">New ticket</span><small class="qa-sub">voice note</small>
-      </button>
-      <button type="button" class="qa qa-teal" data-goto="ticket">
-        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg></span>
-        <span class="qa-label">Ticket</span><small class="qa-sub">order ready</small>
-      </button>
-      <button type="button" class="qa qa-violet" data-goto="verify">
-        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span>
-        <span class="qa-label">Verify</span><small class="qa-sub">two passes</small>
-      </button>
-      <button type="button" class="qa qa-rose" data-goto="receipt">
-        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg></span>
-        <span class="qa-label">Receipt</span><small class="qa-sub">proof kept</small>
-      </button>
-    </div>
-
-    <div class="section-head" id="voice-intake">
-      <h2>Your voice note, two listeners</h2>
-      <p>Upload the audio, play it here, and let two people type what they hear.</p>
-    </div>
-    <div class="card intake-card">
-      <div class="card-head">
-        <span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>
-        <div><h3>1. Add the voice note</h3><p>The file stays in this browser. Nothing is uploaded to a server.</p></div>
-      </div>
-      <label class="file-pick" for="audio-file">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>
-        <span>Choose audio file</span>
-      </label>
-      <input class="sr" id="audio-file" type="file" accept="audio/*,.mp3,.m4a,.ogg,.oga,.wav,.webm,.opus,.aac,.flac">
-      <p class="fine">MP3, M4A, OGG, WAV and other formats your browser can play. A WhatsApp voice note saved to your phone works.</p>
-      <div class="audio-box" id="audio-box" hidden>
-        <div class="audio-meta">
-          <strong id="audio-name"></strong>
-          <span id="audio-facts"></span>
+      <aside class="cine-cards" aria-label="How HearProof checks a note">
+        <div class="glass-card">
+          <div class="glass-head"><span>Pass A</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+          <strong>SN64 Chutes</strong>
+          <small>Simulated adapter. Reads items, quantities, place.</small>
+          <img class="glass-photo" src="assets/shop-counter.jpg" alt="Shop counter where a customer pays for an order" loading="lazy">
         </div>
-        <canvas id="waveform" width="640" height="96" aria-label="Waveform of the uploaded voice note. Tap to move through the note."></canvas>
-        <div class="audio-progress" aria-hidden="true"><span id="audio-progress-bar"></span></div>
-        <div class="audio-times"><span id="audio-current">0:00</span><span id="audio-duration">unknown length</span></div>
-        <audio id="audio-player" controls preload="metadata"></audio>
-        <p class="fine" id="audio-note">Playing locally in your browser.</p>
+        <div class="glass-card">
+          <div class="glass-head"><span>Pass B</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+          <div class="metric-row">
+            <svg class="metric-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-value" cx="32" cy="32" r="27"/></svg>
+            <div><strong>85%</strong><small>exact on 20 synthetic cases, labelled</small></div>
+          </div>
+          <small>Local stand in today. Disagreement asks, never guesses.</small>
+        </div>
+        <div class="glass-card slim">
+          <div class="glass-head"><span>Receipt</span><span class="live-dot" aria-hidden="true"></span></div>
+          <strong>SN75 Hippius</strong>
+          <small>Simulated. Proof fingerprint on every ticket.</small>
+        </div>
+      </aside>
+      <figure class="cine-photo"><img src="assets/shop-counter.jpg" alt="Customer paying at a shop counter" loading="lazy"><figcaption>Real shop counter. Sample photo, not a customer.</figcaption></figure>
+      <div class="metric-circles" aria-label="HearProof at a glance">
+        <span><strong>2</strong><small>passes</small></span>
+        <span><strong>20</strong><small>eval cases</small></span>
+        <span><strong>0</strong><small>auto sent</small></span>
       </div>
-      <p class="intake-error" id="audio-error" role="alert" hidden></p>
+    </div>
 
-      <h3 class="intake-step">2. Two listeners type what they hear</h3>
-      <p class="fine">Listener 2 should type without reading Listener 1. That independence is the whole check. Include the name, items, quantities, any price quoted, address and time, exactly as heard.</p>
-      <label class="listener-field" for="listener-a"><span>Listener 1 transcript</span>
-        <textarea id="listener-a" rows="4" placeholder="Example: My name is Amara Okafor. Please send two jollof rice and one chicken to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142."></textarea></label>
-      <div class="row">
-        <button class="btn ghost dictate" type="button" data-dictate="listener-a">Dictate Listener 1, browser dependent</button>
-      </div>
-      <label class="listener-field" for="listener-b"><span>Listener 2 transcript</span>
-        <textarea id="listener-b" rows="4" placeholder="Type the same note again, from listening, not from copying Listener 1."></textarea></label>
-      <div class="row">
-        <button class="btn ghost dictate" type="button" data-dictate="listener-b">Dictate Listener 2, browser dependent</button>
-      </div>
-      <p class="fine" id="dictate-note">Dictation uses the Web Speech API only where your browser offers it, and accuracy is the browser's, not HearProof's. If the button is unavailable, type or paste instead. Manual typing always works.</p>
-
-      <h3 class="intake-step">3. Compare field by field</h3>
-      <p class="fine">Items, quantities, quoted prices, name, address, time, phone and size are extracted from each transcript and compared. Agreement becomes a verified ticket with evidence quotes from both listeners. Any disagreement becomes one clarifying question listing the exact differing fields. Nothing is guessed.</p>
-      <div class="row">
-        <button class="btn primary" id="compare-listeners" type="button">Compare both transcripts</button>
-      </div>
-      <div class="row example-row">
-        <button class="btn ghost" id="example-agree" type="button">Load agreeing example</button>
-        <button class="btn ghost" id="example-disagree" type="button">Load disagreeing example</button>
-      </div>
-      <div id="intake-result" aria-live="polite"></div>
+    <div class="quick-actions" aria-label="Quick actions">
+      <button type="button" data-scroll="samples-head">
+        <span class="qa-icon"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>
+        <span>New ticket</span>
+      </button>
+      <button type="button" data-goto="ticket">
+        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg></span>
+        <span>Ticket</span>
+      </button>
+      <button type="button" data-goto="verify">
+        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span>
+        <span>Verify</span>
+      </button>
+      <button type="button" data-goto="receipt">
+        <span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg></span>
+        <span>Receipt</span>
+      </button>
     </div>
 
     <div class="section-head" id="samples-head">
-      <h2>Or try a sample note</h2>
+      <h2>Try a customer note</h2>
       <p>Tap one. Watch it become a ticket.</p>
     </div>
     <div id="samples" class="samples"></div>
@@ -153,66 +143,19 @@
       <textarea id="custom" rows="3" placeholder="Example: Please send two zobo and one meat pie to Surulere. My number is 0803 555 0142."></textarea>
       <div class="row">
         <button class="btn primary" id="parse-custom" type="button">Make my ticket</button>
-        <button class="btn ghost" id="mic" type="button">Dictate, browser dependent</button>
+        <button class="btn ghost" id="mic" type="button">Use my voice</button>
       </div>
-      <p class="fine" id="mic-note">Dictation uses the Web Speech API only where your browser offers it, and some browsers send dictation audio to their own speech service. Typing or pasting always works.</p>
+      <p class="fine" id="mic-note">Voice input uses your browser speech service when it offers one. Nothing is uploaded by this prototype.</p>
     </div>
 
-    <div class="card honesty" id="whats-real">
+    <div class="card honesty">
       <h3>What is real here, and what is not</h3>
-      <div class="real-table-wrap">
-      <table class="real-table">
-        <thead><tr><th scope="col">Capability</th><th scope="col">Status</th><th scope="col">Detail</th></tr></thead>
-        <tbody>
-          <tr><td>Audio upload, playback, waveform, duration and size</td><td><span class="chip">Real now</span></td><td>Runs locally in your browser. The file is never uploaded to a server by this page.</td></tr>
-          <tr><td>Two listener transcripts compared field by field</td><td><span class="chip">Real now</span></td><td>Items, quantities, quoted prices, name, address, time, phone and size are extracted from each transcript. Agreement makes a verified ticket with evidence quotes. Disagreement makes a clarifying question naming the exact fields.</td></tr>
-          <tr><td>Order extraction and catalog price checks</td><td><span class="chip">Real now</span></td><td>Rule based parser in core.js, tested. It knows the 7 item demo catalog. Items outside it are held for a human, never substituted.</td></tr>
-          <tr><td>Live dictation into a transcript box</td><td><span class="chip warn">Browser dependent</span></td><td>Uses the Web Speech API only where the browser offers it. Some browsers send dictation audio to their own speech service. Manual typing is the fallback and always works.</td></tr>
-          <tr><td>SN64 Chutes inference adapter</td><td><span class="chip warn">Simulated</span></td><td>No live call, key, wallet or endpoint is wired. The local comparison above is the stand in. Nothing here claims a live subnet result.</td></tr>
-          <tr><td>SN75 Hippius receipt storage</td><td><span class="chip warn">Simulated</span></td><td>The receipt fingerprint is a local checksum today, not an on chain record.</td></tr>
-          <tr><td>Live subnet keys, wallet and testnet registration</td><td><span class="chip warn">Owner step</span></td><td>Needs the owner present. No spending, KYC or wallet step has been done.</td></tr>
-          <tr><td>WhatsApp sending</td><td><span class="chip warn">Owner step</span></td><td>Not connected. Replies are copy and paste, approved by a person every time. Nothing auto sends.</td></tr>
-          <tr><td>Your real shop catalog</td><td><span class="chip warn">Owner step</span></td><td>The demo catalog has 7 items. A real shop needs its own catalog import before live use.</td></tr>
-        </tbody>
-      </table>
-      </div>
       <ul>
-        <li><strong>Synthetic:</strong> the eval cases and the material disagreement benchmark pairs in the menu were written and labelled for this prototype. They are not customer notes and the scores are not a real world accuracy claim. Benchmark misses stay listed on the benchmark page.</li>
-        <li><strong>Simulated ceilings:</strong> checked score capped at 90 percent while subnet passes are simulated, 0 live subnet calls, transcription manual or browser dependent, 20 synthetic eval cases, 40 synthetic benchmark pairs, 7 demo catalog items. The full ceiling list sits on every ticket and receipt.</li>
-        <li><strong>Judge path:</strong> on a disagreement you can edit the clarifying question, type the answer, change ticket lines and re-verify. That simulates the customer answer for testing. It is not a customer confirmation.</li>
+        <li><strong>Real:</strong> parsing, a second local reading, disagreement questions, catalog price checks, full evidence, confidence, reply drafting, the miner scoring lab and a 20 case synthetic eval. All tested.</li>
+        <li><strong>Simulated:</strong> subnet calls. SN64 and SN75 adapters are labelled simulated until live keys and endpoints are wired with the owner present. The second pass here is a local stand in for that adapter.</li>
+        <li><strong>Synthetic:</strong> the eval cases in the menu were written and labelled for this prototype. They are not customer notes and the score is not a real world accuracy claim.</li>
         <li><strong>Never:</strong> auto sending to a customer. A person approves every reply.</li>
       </ul>
-    </div>
-
-    <div class="card faq" id="faq">
-      <h3>Questions, answered plainly</h3>
-      <details><summary>Does my customer's audio leave this phone?</summary>
-        <p>Not through this page. The uploaded file plays locally in your browser and the waveform is drawn on your device. The one exception is optional dictation: some browsers send dictation audio to their own speech service. That is why the button says browser dependent, and typing always works instead.</p></details>
-      <details><summary>Why two listeners instead of one transcript?</summary>
-        <p>One transcript can be wrong with nothing to catch it. Two independent transcripts turn mistakes into visible disagreements. Where both listeners heard the same items, quantities, prices, name, address and time, the ticket is verified against both. Where they differ, you ask the customer one exact question instead of dispatching a guess.</p></details>
-      <details><summary>What happens when the listeners disagree?</summary>
-        <p>No verified ticket is issued. You get the list of exact differing fields, what each listener heard, the evidence quote from each transcript, and one clarifying question you can copy to the customer. Fields both listeners agreed on are shown separately. Nothing is averaged or picked for you.</p></details>
-      <details><summary>What counts as a material disagreement?</summary>
-        <p>A difference that changes what is dispatched, where, when, to whom, or at what price: quantity, an item heard by only one listener, quoted price, phone digits, address, delivery time, size, or a genuinely different name. Those must ask and never become a ticket on a guess. The same meaning written differently does not block: casing, punctuation, phone grouping or the +234 prefix, 7pm against 7:00pm or 19:00, address abbreviations, price formatting, or a minor name spelling variant such as Okafor against Okaforr. The Material benchmark page in the menu measures both sides on 40 labelled synthetic pairs and lists its misses.</p></details>
-      <details><summary>Are the Bittensor subnets live?</summary>
-        <p>No. SN64 Chutes and SN75 Hippius are simulated adapters in this prototype, labelled simulated everywhere they appear. There is no live subnet call, API key, wallet or testnet registration. Wiring those is an owner step, listed in the table above.</p></details>
-      <details><summary>Which items does it recognise?</summary>
-        <p>The 7 item demo catalog: jollof rice plate, grilled chicken, meat pie, zobo drink, Ankara two piece, running sneakers and vitamin C serum, with demo prices. A note about anything else is held for a human instead of being matched to the nearest item.</p></details>
-      <details><summary>Does it message the customer for me?</summary>
-        <p>No. HearProof drafts the reply or the clarifying question. You copy it, paste it into WhatsApp and send it yourself. Connecting an official WhatsApp number is an owner step.</p></details>
-    </div>
-
-    <div class="card roadmap" id="roadmap">
-      <h3>Roadmap, in order</h3>
-      <ol>
-        <li><strong>Now, real:</strong> local audio intake with waveform, two listener transcripts, field by field comparison, verified tickets with evidence, disagreement questions, judge edits, the synthetic eval and the material disagreement benchmark.</li>
-        <li><strong>Next, owner step:</strong> wire the SN64 Chutes adapter with the owner's keys so a subnet pass can transcribe and extract alongside the human listeners, still labelled by source on every field.</li>
-        <li><strong>Then:</strong> store proof receipts through SN75 Hippius so a ticket can be audited later, replacing the local checksum.</li>
-        <li><strong>Then:</strong> real catalog import per shop, with the owner's own items and prices replacing the 7 item demo catalog.</li>
-        <li><strong>Then, owner step:</strong> connect the shop's official WhatsApp number so approved replies can be sent from the ticket, with a person still approving every send.</li>
-        <li><strong>Ongoing:</strong> grow the labelled eval with consented real notes, including Pidgin and other languages, and publish the misses next to the score.</li>
-      </ol>
-      <p class="fine">No dates are promised here. Each step after the first needs the owner, keys or consent that this prototype does not have yet.</p>
     </div>
   </section>
 
@@ -264,108 +207,10 @@
     <div class="section-head top"><h2>Synthetic eval</h2><p>20 written cases, labelled by hand, run through the same code as the ticket.</p></div>
     <div id="eval-body"><div class="card"><p>Running the synthetic cases.</p></div></div>
   </section>
-
-  <section class="view" id="view-benchmark" aria-label="Material disagreement benchmark">
-    <div class="section-head top"><h2>Material disagreement benchmark</h2><p>When must two readings ask, and when is a difference only formatting? 40 labelled transcript pairs, run live through the same comparison as the ticket.</p></div>
-    <div id="benchmark-body"><div class="card"><p>Running the benchmark pairs.</p></div></div>
-  </section>
-
-  <section class="view" id="view-super" aria-label="Prep and sensitivity">
-    <div class="section-head top"><h2>Prep and sensitivity</h2><p>What the shop does next, and how hard the benchmark score leans on its weights.</p></div>
-    <figure class="superWide"><img src="assets/shop-counter.jpg" alt="Customer paying at a shop counter" loading="lazy"><figcaption>Real shop counter photo. Sample notes below, subnets simulated.</figcaption></figure>
-    <div class="card">
-      <h3>Benchmark sensitivity</h3>
-      <p class="fine">The weighted score charges a material miss five points and a false ask one. That five is a judgement, so here is the same synthetic benchmark at other weights. Move the slider and watch only the price on a miss change. The misses themselves do not move.</p>
-      <label>Material miss weight <output id="sens-weight-out"></output>
-        <input type="range" id="sens-weight" min="1" max="10" step="1" value="5"></label>
-      <div id="sensitivity-body" aria-live="polite"></div>
-    </div>
-    <div class="card">
-      <h3>Daily prep list from the sample notes</h3>
-      <p class="fine">The three sample notes on Home, parsed and added up. Held orders stay labelled. In the live shop this list would come from verified tickets, and a person would still approve dispatch.</p>
-      <div id="prep-body" aria-live="polite"></div>
-      <div class="superBtns">
-        <button type="button" id="orders-csv-btn">Download orders CSV</button>
-        <button type="button" id="prep-copy-btn">Copy prep list</button>
-      </div>
-      <p class="fine" id="super-msg" aria-live="polite"></p>
-    </div>
-    <div class="card">
-      <h3>Buyer intent check</h3>
-      <p class="fine">Paste a customer transcript and see who to answer first, what they are really asking, and what is missing before dispatch. Rule based and local. No subnet call and no customer is messaged.</p>
-      <label for="intent-text">Customer transcript</label>
-      <textarea id="intent-text" rows="4"></textarea>
-      <div class="superBtns"><button type="button" id="intent-btn">Check intent</button></div>
-      <div id="intent-body" aria-live="polite"></div>
-    </div>
-    <div class="card">
-      <h3>Your shop catalog</h3>
-      <p class="fine">Paste your menu as CSV, one item per line: name, price, aliases separated by |. Imported items parse immediately below. Bad rows are named by line, never guessed. This stays on this device.</p>
-      <label for="catalog-csv">Catalog CSV</label>
-      <textarea id="catalog-csv" rows="4">name,price,aliases
-Ofada rice plate,4000,ofada|ofada rice
-Pepper soup,3000,pepper soup</textarea>
-      <label for="catalog-test">Test transcript</label>
-      <textarea id="catalog-test" rows="2">Please send two ofada rice and one pepper soup to Yaba. My number is 0803 555 0142.</textarea>
-      <div class="superBtns"><button type="button" id="catalog-btn">Import and test catalog</button></div>
-      <div id="catalog-body" aria-live="polite"></div>
-    </div>
-    <div class="super2Grid">
-      <div class="card super2Card">
-        <h3>Kitchen triage queue</h3>
-        <p class="fine">Sample notes ranked by what blocks the kitchen first. Held orders lead, then promised times and missing contact details.</p>
-        <div id="triage-body" aria-live="polite"></div>
-      </div>
-      <div class="card super2Card">
-        <h3>Proof chain and route plan</h3>
-        <p class="fine">Each ticket links to the one before it. Edit an earlier ticket and the chain check fails by name. Subnet steps stay simulated, 0 live calls.</p>
-        <div id="chain-body" aria-live="polite"></div>
-        <div class="superBtns"><button type="button" id="chain-copy-btn">Copy proof packet</button></div>
-        <p class="fine" id="chain-msg" aria-live="polite"></p>
-      </div>
-    </div>
-  </section>
-  <section class="view" id="view-proof" aria-label="Proof of Functionality">
-    <div class="section-head top"><h2>Proof of Functionality</h2><p>For portfolio review. Every claim a reviewer might test sits in one of three states, so working code, demonstration material, and work not built yet stay apart.</p></div>
-    <div class="proof-grid">
-      <article class="card proof-card proof-real">
-        <p><span class="chip">Actually implemented and tested</span></p>
-        <ul>
-          <li><strong>Audio upload stays local.</strong> Choose a voice note file, play it in this browser, and see its waveform, duration and size. This page does not upload the file to a server.</li>
-          <li><strong>Two transcripts are compared field by field.</strong> Items, quantities, quoted prices, name, address, delivery time, phone and size are extracted from Listener 1 and Listener 2. Agreement becomes a verified ticket with evidence quotes from both. Disagreement becomes one clarifying question naming the exact differing fields. Nothing is guessed.</li>
-          <li><strong>Material disagreement rules run in the same comparison.</strong> A difference that changes dispatch, place, time, person or price must ask. Formatting only differences are noted and do not block. The benchmark page runs those rules live.</li>
-          <li><strong>Kitchen triage, proof chain and route plan run locally.</strong> Sample tickets are ranked by blockers, linked by a checksum chain that fails if an earlier ticket changes, and routed through simulated subnet steps with 0 live calls.</li>
-          <li><strong>Order extraction and price checks are rule based and tested</strong> against the 7 item demo catalog. Unknown items are held for a human, never substituted.</li>
-        </ul>
-      </article>
-      <article class="card proof-card proof-sample">
-        <p><span class="chip warn">Demonstration sample or mocked</span></p>
-        <ul>
-          <li><strong>The material disagreement benchmark is synthetic.</strong> It uses 40 labelled synthetic transcript pairs, written for this prototype. The weighted score is 100 percent and the raw score is 40 of 40 on this synthetic set, after fixing half dozen, negation and delivery instruction. A perfect synthetic score is not a real world claim, and harder real audio will miss. Neither number is a real world accuracy claim.</li>
-          <li><strong>Sample notes, the 20 case synthetic eval and demo catalog prices</strong> are demonstration material, not customer orders or a real shop catalog.</li>
-          <li><strong>SN64 Chutes and SN75 Hippius are simulated.</strong> Local stand ins do the work shown here, the receipt fingerprint is a local checksum, and there have been 0 live subnet calls.</li>
-          <li><strong>The judge answer path simulates a customer reply</strong> for testing. It is not a customer confirmation.</li>
-        </ul>
-      </article>
-      <article class="card proof-card proof-missing">
-        <p><span class="chip warn">Not yet implemented</span></p>
-        <ul>
-          <li><strong>No real ASR validation.</strong> HearProof does not transcribe uploaded audio itself. Two people type what they hear, or optional browser dictation is used where the browser offers it. Accuracy and privacy then belong to that browser service.</li>
-          <li><strong>No Pidgin validation.</strong> The synthetic sets cover no real audio, Pidgin or other languages, so no claim is made for them.</li>
-          <li><strong>Live SN64 and SN75 integration is not wired.</strong> There is no live subnet call, API key, wallet or testnet registration, and the simulated count stays at 0 live calls.</li>
-          <li><strong>WhatsApp is not connected.</strong> Replies are drafted for a person to copy, paste and send. Nothing auto sends. A real shop catalog import is also still to build.</li>
-        </ul>
-      </article>
-    </div>
-    <div class="card proof-check">
-      <h3>Reviewer check</h3>
-      <p>On Home, load the disagreeing example and compare both transcripts. Then open Material benchmark from the menu and check the 40 synthetic pairs, the weighted score and the per category breakdown.</p>
-    </div>
-  </section>
 </main>
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=original-cream1"></script>
 </body>
 </html>
