@@ -38,17 +38,73 @@
 
 <main>
   <section class="view active" id="view-home" aria-label="Home">
-    <div class="dash-card">
-      <div class="dash-top">
-        <span class="status-pill"><span class="pulse" aria-hidden="true"></span>Bittensor Track 3, simulated subnets</span>
+    <div class="dash-card cine">
+      <div class="cine-glow" aria-hidden="true"></div>
+      <svg class="voice-orb" viewBox="0 0 320 320" aria-hidden="true">
+        <defs>
+          <radialGradient id="orbCore" cx="42%" cy="38%" r="72%">
+            <stop offset="0%" stop-color="#ffe9bd"/>
+            <stop offset="34%" stop-color="#f5b95e"/>
+            <stop offset="68%" stop-color="#8a4d1d"/>
+            <stop offset="100%" stop-color="#1c1006"/>
+          </radialGradient>
+          <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#fff3d6"/>
+            <stop offset="55%" stop-color="#ffb347"/>
+            <stop offset="100%" stop-color="#ff7a2f"/>
+          </linearGradient>
+        </defs>
+        <circle class="orb-ring r1" cx="160" cy="160" r="146"/>
+        <circle class="orb-ring r2" cx="160" cy="160" r="122"/>
+        <path class="orb-face" d="M196 52c44 18 68 58 64 104-2 26-12 44-24 58l8 34c1 8-5 14-13 14h-58c-9 0-15-7-14-15l3-30c-34-8-58-34-64-70-7-45 18-86 60-101 13-5 27-3 38 6z"/>
+        <path class="orb-visor" d="M104 138c34-20 86-22 128-2"/>
+        <g class="orb-wave">
+          <rect x="118" y="196" width="7" height="26" rx="3.5"/>
+          <rect x="134" y="186" width="7" height="46" rx="3.5"/>
+          <rect x="150" y="176" width="7" height="66" rx="3.5"/>
+          <rect x="166" y="188" width="7" height="42" rx="3.5"/>
+          <rect x="182" y="198" width="7" height="22" rx="3.5"/>
+        </g>
+        <circle class="orb-dot" cx="160" cy="160" r="5"/>
+      </svg>
+      <div class="cine-copy">
+        <div class="dash-top">
+          <span class="status-pill"><span class="pulse" aria-hidden="true"></span>Bittensor Track 3, simulated subnets</span>
+        </div>
+        <p class="eyebrow">For shops that sell by voice note</p>
+        <h1>Voice notes in.<br><span class="grad">Verified tickets out.</span></h1>
+        <p class="lede">Two independent passes read every note. Where they agree, you get an order ticket. Where they disagree, you get a question, not a guess.</p>
+        <div class="hero-stats">
+          <div><strong id="stat-ready">0</strong><span>tickets ready</span></div>
+          <div><strong id="stat-ask">0</strong><span>need one check</span></div>
+          <div><strong>0</strong><span>auto sent</span></div>
+        </div>
       </div>
-      <p class="eyebrow">For shops that sell by voice note</p>
-      <h1>Voice notes in.<br><span class="grad">Verified tickets out.</span></h1>
-      <p class="lede">Two independent passes read every note. Where they agree, you get an order ticket. Where they disagree, you get a question, not a guess.</p>
-      <div class="hero-stats">
-        <div><strong id="stat-ready">0</strong><span>tickets ready</span></div>
-        <div><strong id="stat-ask">0</strong><span>need one check</span></div>
-        <div><strong>0</strong><span>auto sent</span></div>
+      <aside class="cine-cards" aria-label="How HearProof checks a note">
+        <div class="glass-card">
+          <div class="glass-head"><span>Pass A</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+          <strong>SN64 Chutes</strong>
+          <small>Simulated adapter. Reads items, quantities, place.</small>
+          <div class="glass-bars" aria-hidden="true"><span style="height:38%"></span><span style="height:56%"></span><span style="height:44%"></span><span style="height:72%"></span><span style="height:64%"></span><span style="height:88%"></span></div>
+        </div>
+        <div class="glass-card">
+          <div class="glass-head"><span>Pass B</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+          <div class="metric-row">
+            <svg class="metric-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-value" cx="32" cy="32" r="27"/></svg>
+            <div><strong>85%</strong><small>exact on 20 synthetic cases, labelled</small></div>
+          </div>
+          <small>Local stand in today. Disagreement asks, never guesses.</small>
+        </div>
+        <div class="glass-card slim">
+          <div class="glass-head"><span>Receipt</span><span class="live-dot" aria-hidden="true"></span></div>
+          <strong>SN75 Hippius</strong>
+          <small>Simulated. Proof fingerprint on every ticket.</small>
+        </div>
+      </aside>
+      <div class="metric-circles" aria-hidden="true">
+        <span><strong>2</strong><small>passes</small></span>
+        <span><strong>20</strong><small>eval cases</small></span>
+        <span><strong>0</strong><small>auto sent</small></span>
       </div>
     </div>
 
