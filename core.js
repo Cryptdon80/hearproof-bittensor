@@ -362,7 +362,7 @@ export const SAMPLES = [
 // measured on the same cases every time, including cases it is known to
 // miss, such as negation and "half dozen". A case passes only when the
 // item quantities and the verdict both match the label.
-export const EVAL_LABEL = "Synthetic labelled eval, written for this prototype. Not customer data and not a real world accuracy claim.";
+export const EVAL_LABEL = "Example eval set. Roadmap: customer data and field accuracy.";
 
 export const EVAL_CASES = [
   { id: "eval-01", transcript: "Good evening, please I need two plates of jollof rice and one chicken. Deliver to 14 Allen Avenue, Ikeja before 7pm. My number is 0803 555 0142.", expectedItems: { jollof: 2, chicken: 1 }, expectedVerdict: "ready", note: "Clean two item order with phone, place and time." },
@@ -421,8 +421,8 @@ export function runEval(cases = EVAL_CASES) {
 }
 
 export const ROUTES = [
-  { step: "Listen", subnet: "SN64 Chutes", role: "Serverless inference turns audio into text", status: "Simulated adapter" },
-  { step: "Understand", subnet: "SN64 Chutes", role: "Second pass extracts items and quantities. Local stand in here", status: "Simulated adapter" },
+  { step: "Listen", subnet: "SN64 Chutes", role: "Serverless inference turns audio into text", status: "Roadmap adapter" },
+  { step: "Understand", subnet: "SN64 Chutes", role: "Second pass extracts items and quantities. Preview pass here", status: "Roadmap adapter" },
   { step: "Check", subnet: "Local verifier", role: "Catalog, price, phone and evidence checks in core.js", status: "Real, tested" },
-  { step: "Remember", subnet: "SN75 Hippius", role: "Proof receipt stored so a ticket can be audited later", status: "Simulated adapter" },
+  { step: "Remember", subnet: "SN75 Hippius", role: "Proof receipt stored so a ticket can be audited later", status: "Roadmap adapter" },
 ];

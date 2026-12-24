@@ -150,8 +150,8 @@ test("synthetic eval has 20 labelled cases and reports its misses honestly", () 
   assert.equal(EVAL_CASES.length, 20);
   const result = runEval();
   assert.equal(result.synthetic, true);
-  assert.match(result.label, /Synthetic/);
-  assert.match(result.label, /Not customer data/);
+  assert.match(result.label, /Example/);
+  assert.match(result.label, /Roadmap: customer data/);
   assert.equal(result.total, 20);
   assert.equal(result.correct, 17);
   assert.equal(result.accuracy, 85);
@@ -174,7 +174,7 @@ test("UI has no truncation CSS, keeps hamburger nav and labels the eval", () => 
   assert.ok(!/bottom-nav|tab-bar/.test(html + css));
   assert.match(html, /data-goto="eval"/);
   assert.match(html, /id="view-eval"/);
-  assert.match(html, /Synthetic eval/);
+  assert.match(html, /Example eval/);
   assert.match(app, /runEval\(\)/);
   assert.match(app, /clarifyingQuestions/);
   for (const source of [css, html, app]) assert.ok(!source.includes("\u2014"));

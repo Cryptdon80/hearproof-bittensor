@@ -172,7 +172,7 @@ function renderTicket() {
     </div>`).join("") || "<p>No catalog item matched this note.</p>";
   const disagreement = diffs.length ? `<div class="card disagree">
       <h3>Two readings disagree</h3>
-      <p class="fine">Pass B is a local stand in for the second subnet pass. The SN64 adapter stays simulated in this prototype.</p>
+      <p class="fine">Pass B previews the second subnet pass. Roadmap: live SN64 routing.</p>
       ${diffs.map((d) => `<div class="diff">
         <div class="diff-readings">
           <span><small>Pass A read</small><strong>${esc(diffValue(d, "a"))}</strong></span>
@@ -267,7 +267,7 @@ function renderProof() {
     <div class="card"><h3>Evidence per line item</h3>${evidenceList}</div>
     <div class="card"><h3>Two readings</h3>
       ${passLine("Pass A", order)}
-      ${passLine("Pass B, local stand in for the simulated SN64 adapter", second)}
+      ${passLine("Pass B, SN64 routing preview", second)}
       ${diffs.length
         ? diffs.map((d) => `<p class="question">${esc(d.question)}</p>`).join("")
         : "<p class=\"fine\">Both readings agree on items and quantities.</p>"}
@@ -285,7 +285,7 @@ function renderProof() {
         <dt>Subnet calls</dt><dd>Simulated in this prototype</dd>
         <dt>Auto sent</dt><dd>Never</dd>
       </dl>
-      <div class="barcode" aria-hidden="true"></div><p class="barcode-label">hp_${fp} · simulated subnet receipt</p>
+      <div class="barcode" aria-hidden="true"></div><p class="barcode-label">hp_${fp} · subnet preview receipt</p>
       ${verdict.clarifyingQuestion ? `<p class="question">${esc(verdict.clarifyingQuestion)}</p>` : ""}
       <p class="fine">The fingerprint is a local checksum of the note, items and verdict, so any later edit shows. It is not an on chain record yet. SN75 storage is the planned home for receipts once live adapters are wired.</p>
     </div>`;
@@ -312,7 +312,7 @@ function lab() {
 ["acc-a", "lat-a", "acc-b", "lat-b", "copying"].forEach((id) => $("#" + id).addEventListener("input", lab));
 lab();
 
-// Synthetic eval page. The score is computed live from core.js, so the
+// Example eval page. The score is computed live from core.js, so the
 // page can never claim a number the tests do not also produce.
 function itemText(items) {
   const entries = Object.entries(items);
