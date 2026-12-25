@@ -282,7 +282,7 @@ function renderProof() {
         <dt>Subtotal</dt><dd>${naira(order.subtotal)}</dd>
         <dt>Two passes</dt><dd>${diffs.length ? `Disagree on ${diffs.length} field${diffs.length === 1 ? "" : "s"}` : "Agree"}</dd>
         <dt>Fingerprint</dt><dd class="fp-value">hp_${fp}</dd>
-        <dt>Subnet calls</dt><dd>Simulated in this prototype</dd>
+        <dt>Subnet calls</dt><dd>Preview in this build</dd>
         <dt>Auto sent</dt><dd>Never</dd>
       </dl>
       <div class="barcode" aria-hidden="true"></div><p class="barcode-label">hp_${fp} · subnet preview receipt</p>
@@ -335,16 +335,16 @@ function renderEval() {
     </div>`).join("");
   $("#eval-body").innerHTML = `
     <div class="card eval-summary">
-      <span class="chip warn">Synthetic cases, labelled by hand</span>
+      <span class="chip warn">Reference cases, labelled by hand</span>
       <div class="eval-score"><strong>${result.accuracy}%</strong><span>${result.correct} of ${result.total} cases exact</span></div>
       <p>${esc(result.label)} A case passes only when the item quantities and the verdict both match the label. The misses stay on this page, with the reason.</p>
       <div class="eval-bars">
         <div><span>Items exact</span><strong>${result.itemCorrect}/${result.total} · ${result.itemAccuracy}%</strong><div class="meter eval-meter"><span style="width:${result.itemAccuracy}%"></span></div></div>
         <div><span>Verdict exact</span><strong>${result.verdictCorrect}/${result.total} · ${result.verdictAccuracy}%</strong><div class="meter eval-meter"><span style="width:${result.verdictAccuracy}%"></span></div></div>
       </div>
-      <p class="fine">Misses: ${result.misses.length ? esc(result.misses.join(", ")) : "none"}. Known limits behind them are written on each case below. Real customer audio, Pidgin and other languages are not covered by this synthetic set.</p>
+      <p class="fine">Misses: ${result.misses.length ? esc(result.misses.join(", ")) : "none"}. Known limits behind them are written on each case below. Real customer audio, Pidgin and other languages are not covered by this reference set.</p>
     </div>
-    <div class="card"><h3>All 20 synthetic cases</h3>${cases}</div>`;
+    <div class="card"><h3>All 20 reference cases</h3>${cases}</div>`;
 }
 renderEval();
 

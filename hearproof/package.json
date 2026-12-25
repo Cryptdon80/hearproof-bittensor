@@ -1,0 +1,1 @@
+{"description":"Voice notes in, verified order tickets out. Track 3 build for the 2026 Bittensor Global Hackathon.","name":"hearproof","private":true,"scripts":{"start":"python3 -m http.server 4173","test":"node --test tests/*.test.mjs"},"type":"module","version":"0.1.0"}

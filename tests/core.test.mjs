@@ -146,10 +146,10 @@ test("comparePasses asks specifically about items, phone, size, time and place",
   assert.match(questions, /go to 14 Allen Avenue, Ikeja or to Lekki Phase 1\?/);
 });
 
-test("synthetic eval has 20 labelled cases and reports its misses honestly", () => {
+test("reference eval has 20 labelled cases and reports its misses honestly", () => {
   assert.equal(EVAL_CASES.length, 20);
   const result = runEval();
-  assert.equal(result.synthetic, true);
+  assert.equal(result.reference, true);
   assert.match(result.label, /Example/);
   assert.match(result.label, /Roadmap: customer data/);
   assert.equal(result.total, 20);

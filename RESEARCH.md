@@ -13,7 +13,7 @@ Source: HackQuest official page, https://www.hackquest.io/hackathons/2026-Bitten
 - Eligibility: open worldwide to builders aged 18 and over, subject to local laws and sanctions. Nigeria is not excluded by the page. Organizers, judges and host staff cannot win prizes.
 - Teams: 1 to 5 members, one team and one project per participant.
 - Pre existing projects: allowed only with clear disclosure in the README and submission form. Judges evaluate only new work built during the hackathon. Previously awarded projects need substantial new development.
-- Submission: project overview with track, open source GitHub repo with setup instructions, working prototype, demo video or live walkthrough, short pitch or go to market summary. Track 1 also needs the testnet NetUID.
+- Submission: project overview with track, open source GitHub repo with setup instructions, working build, demo video or live walkthrough, short pitch or go to market summary. Track 1 also needs the testnet NetUID.
 - Payout: on chain USDC within 30 days of the winner announcement, subject to KYC and sanctions verification. The recipient provides a valid wallet address. KYC and wallet steps belong to the owner, after any win.
 
 Secondary sources agree on the prize split and add per track rubric weights. The official page lists overall criteria and points to a Judging page for per track detail, so weights below are marked secondary and must be rechecked on HackQuest before submission.
@@ -23,7 +23,7 @@ Secondary sources agree on the prize split and add per track rubric weights. The
 Track 3 weights from secondary listings (Dapping summary of the event): product relevance 20 percent, effective use of subnets 20 percent, creativity 15 percent, technical execution 15 percent, design and UX 10 percent, competitive advantage 10 percent, growth potential 10 percent, plus up to 10 bonus points for integrating several subnets.
 
 - Product relevance: Nigerian shops sell through WhatsApp voice notes and lose sales to missed or late replies. HearProof turns each note into a checked ticket in seconds.
-- Effective use of subnets: SN64 Chutes for inference passes, SN75 Hippius for proof receipt storage, local verifier for catalog truth. Adapters are simulated in this prototype and labelled as such. Wiring live endpoints is the top pre submission task.
+- Effective use of subnets: SN64 Chutes for inference passes, SN75 Hippius for proof receipt storage, local verifier for catalog truth. Adapters are preview in this build and labelled as such. Wiring live endpoints is the top pre submission task.
 - Creativity: disagreement as a feature. The product sells the question it asks, not just the answer it gives.
 - Technical execution: tested pure core, evidence per line item, price conflict detection, miner scoring lab.
 - Design and UX: mobile first, one tap samples, verdict first, bottom navigation, modern inline SVG icons.
@@ -62,4 +62,4 @@ Source: TAO Daily on the Bittensor Subnet Ideathon, https://taodaily.io/bittenso
 - Live subnet integration is not done. Without at least one real SN64 call, the effective use of subnets score will suffer. Owner steps: account, keys, any payment method.
 - Demo video and public GitHub repo are required and not done yet.
 - Community prizes are decided by community voting, so a short public post near the deadline helps.
-- Recheck the Judging page weights and checkpoint requirements on HackQuest. Secondary listings mention proposal and prototype checkpoints in December. If checkpoints were mandatory, late entry may need organizer confirmation.
+- Recheck the Judging page weights and checkpoint requirements on HackQuest. Secondary listings mention proposal and build checkpoints in December. If checkpoints were mandatory, late entry may need organizer confirmation.

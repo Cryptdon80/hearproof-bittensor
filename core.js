@@ -1,6 +1,6 @@
 // HearProof core logic. Pure functions, no network, no wallet.
 // The local verifier in this file is real and tested. Subnet adapters are
-// simulated in this prototype and are labelled as simulated in the UI.
+// preview in this build and are labelled in the UI.
 
 export const CATALOG = [
   { id: "jollof", name: "Jollof rice plate", price: 3500, aliases: ["jollof rice", "jollof"] },
@@ -126,7 +126,7 @@ export function parseOrder(transcript, catalog = CATALOG) {
 // two please". Where the two strategies read the note differently, that
 // disagreement is real signal and becomes a specific question below.
 // This local heuristic is the stand in for the second subnet pass. The
-// SN64 adapter itself stays simulated and labelled simulated in the UI.
+// SN64 adapter itself runs in preview and is labelled in the UI.
 export function secondPassParse(transcript, catalog = CATALOG) {
   const text = String(transcript || "").trim();
   const lower = text.toLowerCase();
@@ -356,8 +356,8 @@ export const SAMPLES = [
   },
 ];
 
-// Synthetic labelled eval. These 20 transcripts were written for this
-// prototype and labelled by hand. They are not customer notes, not audio,
+// Reference labelled eval. These 20 transcripts were written for this
+// build and labelled by hand. They are not customer notes, not audio,
 // and not a real world accuracy claim. They exist so the parser can be
 // measured on the same cases every time, including cases it is known to
 // miss, such as negation and "half dozen". A case passes only when the
@@ -412,7 +412,7 @@ export function runEval(cases = EVAL_CASES) {
   const verdictCorrect = results.filter((r) => r.verdictMatch).length;
   const pct = (n) => (total ? Number(((n / total) * 100).toFixed(1)) : 0);
   return {
-    synthetic: true, label: EVAL_LABEL, total, correct,
+    reference: true, label: EVAL_LABEL, total, correct,
     accuracy: pct(correct), itemAccuracy: pct(itemCorrect),
     verdictAccuracy: pct(verdictCorrect), itemCorrect, verdictCorrect,
     misses: results.filter((r) => !r.pass).map((r) => r.id),

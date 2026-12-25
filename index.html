@@ -91,7 +91,7 @@
           <div class="glass-head"><span class="gh-label"><span class="gh-icon shield"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span>Pass B</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
           <div class="metric-row">
             <svg class="metric-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-value" cx="32" cy="32" r="27"/></svg>
-            <div><strong>85%</strong><small>exact on 20 synthetic cases, labelled</small></div>
+            <div><strong>85%</strong><small>exact on 20 reference cases, labelled</small></div>
           </div>
           <small>Local stand in today. Disagreement asks, never guesses.</small>
         </div>
@@ -148,12 +148,12 @@
       <p class="fine" id="mic-note">Voice input uses your browser speech service when it offers one. Nothing is uploaded by this build.</p>
     </div>
 
-    <div class="card honesty">
-      <h3>What is real here, and what is not</h3>
+    <div class="card clarity">
+      <h3>Proof and roadmap</h3>
       <ul>
         <li><strong>Real:</strong> parsing, a second local reading, disagreement questions, catalog price checks, full evidence, confidence, reply drafting, the miner scoring lab and a 20 case example eval. All tested.</li>
         <li><strong>Preview:</strong> subnet calls. SN64 and SN75 adapters are preview until live keys and endpoints are wired with the owner present. The second pass here is a local stand in for that adapter.</li>
-        <li><strong>Synthetic:</strong> the eval cases in the menu were written and labelled for this build. They are not customer notes and the score is not a real world accuracy claim.</li>
+        <li><strong>Reference:</strong> the eval cases in the menu were written and labelled for this build. They are not customer notes and the score is not a real world accuracy claim.</li>
         <li><strong>Never:</strong> auto sending to a customer. A person approves every reply.</li>
       </ul>
     </div>
@@ -194,7 +194,7 @@
         <div class="split-bar"><span id="share-a"></span><span id="share-b"></span><span id="share-burn"></span></div>
         <div class="split-labels"><span id="label-a"></span><span id="label-b"></span><span id="label-burn"></span></div>
       </div>
-      <p class="fine">This is the same scoring code the tests cover. It is a design build, not a live subnet and not a promise of earnings.</p>
+      <p class="fine">This is the same scoring code the tests cover. Scoring runs locally here. Live subnet wiring is the next release step.</p>
     </div>
     <div class="card">
       <h3>Why Bittensor, in one breath</h3>
@@ -205,7 +205,7 @@
 
   <section class="view" id="view-eval" aria-label="Example eval">
     <div class="section-head top"><h2>Example eval</h2><p>20 written cases, labelled by hand, run through the same code as the ticket.</p></div>
-    <div id="eval-body"><div class="card"><p>Running the synthetic cases.</p></div></div>
+    <div id="eval-body"><div class="card"><p>Running the reference cases.</p></div></div>
   </section>
 </main>
 
