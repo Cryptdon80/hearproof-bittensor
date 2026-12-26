@@ -6,7 +6,7 @@
 <title>HearProof. Voice notes in, verified order tickets out</title>
 <meta name="description" content="HearProof turns customer voice notes into order tickets with evidence, price checks and a proof receipt. Built for the 2026 Bittensor Global Hackathon, Track 3.">
 <script>(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=q||localStorage.getItem("hearproof-theme-original");document.documentElement.dataset.theme=(t==="dark"?"dark":"light");}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css?v=elite1226">
+<link rel="stylesheet" href="styles.css?v=elite1226"><link rel="stylesheet" href="premium3d.css?v=p3d20261226">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ea580c'/%3E%3Cpath d='M9 16h2l2-6 3 12 3-8 1.5 2H23' stroke='%23fff8ec' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -80,7 +80,14 @@
           <div><strong>0</strong><span>auto sent</span></div>
         </div>
       </div>
-      <aside class="cine-cards" aria-label="How HearProof checks a note">
+      <div class="p3-stage" id="p3Stage" data-seal="ready">
+ <div class="p3-scene" id="p3Scene">
+  <div class="p3-orb" aria-hidden="true"><span class="p3-ring"></span><span class="p3-orb-wave"><i></i><i></i><i></i><i></i><i></i></span></div>
+  <div class="p3-ticket" aria-hidden="true"><small>Echo Seal ticket</small><b>Two readings. One seal.</b><span>Agree and it seals. Edit and the seal breaks.</span></div>
+  <button class="p3-seal" id="p3Seal" type="button" aria-label="Run the Echo Seal proof"><b>ECHO<br>SEAL</b><span id="p3SealState">Tap to run</span></button>
+ </div>
+</div>
+<aside class="cine-cards" aria-label="How HearProof checks a note">
         <div class="glass-card">
           <div class="glass-head"><span class="gh-label"><span class="gh-icon mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span>Pass A</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
           <strong>SN64 Chutes</strong>
@@ -196,6 +203,11 @@
         <label>Latency <output id="lat-b-out"></output><input type="range" id="lat-b" min="200" max="6000" step="100" value="700"></label>
       </div>
       <label class="toggle"><input type="checkbox" id="copying"> Miner B copied Miner A (similarity above 92 percent)</label>
+      <div class="anticopy" id="anticopy">
+        <h3>Miner anti-copy scoring</h3>
+        <p>Every sealed ticket carries one Echo Seal fingerprint. Submit the same fingerprint again under a new receipt or a new miner name and the registry calls it a copied receipt: score zero, flagged in the open. Near duplicate readings above 92 percent similarity are cut to a quarter. The original sealed receipt keeps its score.</p>
+        <p>Proof: duplicate fingerprint detection and anti-copy scoring run in the lab code and its tests today. Roadmap: SN64 miners submit readings against the same fingerprint registry, with SN75 storing the registry for audit.</p>
+      </div>
       <div class="split" aria-live="polite">
         <div class="split-bar"><span id="share-a"></span><span id="share-b"></span><span id="share-burn"></span></div>
         <div class="split-labels"><span id="label-a"></span><span id="label-b"></span><span id="label-burn"></span></div>
@@ -217,6 +229,6 @@
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=elite1226"></script>
+<script type="module" src="app.js?v=elite1226"></script><script src="premium3d.js?v=p3d20261226" defer></script>
 <section class="proof-roadmap"><h2>Proof and roadmap</h2><p>Proof: two pass voice note tickets, agreement matrix, Echo Seal fingerprint, subnet proof ledger. Roadmap: live SN64 routing and SN75 receipt storage.</p></section></body>
 </html>

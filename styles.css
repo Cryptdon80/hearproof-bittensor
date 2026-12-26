@@ -518,3 +518,7 @@ html[data-theme="dark"] .qty-step button{background:#2a1608;color:#fdba74}
 @media(max-width:480px){.matrix-row{grid-template-columns:1fr 1fr;font-size:.86rem}}
 .ledger-row .fp-value{color:#7c2d12;background:#ffedd5;border-radius:8px;padding:3px 8px;font-family:ui-monospace,monospace}
 .proof-roadmap{padding:28px 20px 44px;max-width:760px;margin:0 auto}
+
+.anticopy{margin-top:14px;border:1.5px solid #ea580c;border-radius:16px;padding:14px 16px;background:linear-gradient(145deg,#fff8ec,#ffedd5);color:#2a1807}
+html[data-theme="dark"] .anticopy{background:linear-gradient(145deg,#2a1608,#1c1006);color:#fff3d6}
+.anticopy h3{margin:0 0 6px}.anticopy p{margin:6px 0;line-height:1.6}

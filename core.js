@@ -509,3 +509,32 @@ export function subnetProofLedger(order, second, verdict) {
       payload: seal.code, gate: "Seal recomputes to the same code, or the edit shows" },
   ];
 }
+
+// Miner anti-copy scoring. A copied receipt is the same Echo Seal
+// fingerprint resubmitted under a different receipt or miner identity.
+// Duplicate fingerprints score zero and are flagged, near duplicate
+// readings are cut hard, and the original sealed receipt keeps its score.
+// Proof today: this runs locally over sealed tickets in the lab.
+// Roadmap: SN64 miners submit readings against the same fingerprint
+// registry, and SN75 stores the registry for audit.
+export function receiptFingerprint(order, verdict) {
+  return ticketSeal(order, verdict).code;
+}
+export function detectCopiedReceipt(receipts, candidate) {
+  const clash = receipts.find((r) =>
+    r.fingerprint === candidate.fingerprint &&
+    (r.id !== candidate.id || r.miner !== candidate.miner));
+  if (!clash) return { copied: false, duplicateOf: null,
+    reason: "Fingerprint is new in the registry. This receipt can score." };
+  return { copied: true, duplicateOf: clash.id,
+    reason: `Same Echo Seal fingerprint as receipt ${clash.id} from ${clash.miner}. Copied receipts score zero.` };
+}
+export function scoreMinerAntiCopy({ accuracy, latencyMs, similarity = 0, copied = false }) {
+  if (copied) return { score: 0, copied: true,
+    reason: "Duplicate ticket fingerprint. Anti-copy rule pays zero for a copied receipt." };
+  const score = scoreMiner({ accuracy, latencyMs, similarity });
+  return { score, copied: false,
+    reason: similarity > 0.92
+      ? "Near duplicate reading, similarity above 92 percent. Score cut to a quarter."
+      : "Independent reading. Accuracy dominates, speed helps a little." };
+}
