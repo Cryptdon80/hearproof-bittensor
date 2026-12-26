@@ -1,4 +1,4 @@
-import { SAMPLES, ROUTES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval } from "./core.js";
+import { SAMPLES, ROUTES, parseOrder, secondPassParse, verifyOrder, buildReply, rewardSplit, fingerprint, runEval, ticketSeal, sealMatches, agreementMatrix, resolveDiff, subnetProofLedger } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
@@ -94,6 +94,7 @@ document.querySelectorAll("[data-sample]").forEach((btn) => {
   });
 });
 
+$("#echoseal-demo").addEventListener("click", () => run("Please send zobo, two please, and one meat pie to Yaba. My number is 0705 555 0198.", "Echo Seal demo note"));
 $("#parse-custom").addEventListener("click", () => {
   const text = $("#custom").value.trim();
   if (!text) { toast("Paste a transcript first, or tap a sample note."); return; }
@@ -120,7 +121,7 @@ function run(transcript, fromLabel) {
   const order = parseOrder(transcript);
   const second = secondPassParse(transcript);
   const verdict = verifyOrder(order, second);
-  current = { order, second, verdict, fromLabel, at: new Date() };
+  current = { order, second, verdict, fromLabel, at: new Date(), seal: ticketSeal(order, verdict).code, broken: false };
   seen.set(fromLabel, verdict.verdict);
   $("#stat-ready").textContent = [...seen.values()].filter((v) => v === "ready").length;
   $("#stat-ask").textContent = [...seen.values()].filter((v) => v !== "ready").length;
@@ -168,18 +169,24 @@ function renderTicket() {
       <div class="line-main"><strong>${esc(i.name)}</strong>
       <small class="evidence">Heard: “${esc(i.evidence)}”</small>
       <small>${naira(i.unitPrice)} each</small></div>
+      <span class="qty-step"><button type="button" data-qty="${i.id}" data-delta="-1" aria-label="One less ${esc(i.name)}">−</button><button type="button" data-qty="${i.id}" data-delta="1" aria-label="One more ${esc(i.name)}">+</button></span>
       <span class="amount">${naira(i.lineTotal)}</span>
     </div>`).join("") || "<p>No catalog item matched this note.</p>";
   const disagreement = diffs.length ? `<div class="card disagree">
       <h3>Two readings disagree</h3>
-      <p class="fine">Pass B previews the second subnet pass. Roadmap: live SN64 routing.</p>
-      ${diffs.map((d) => `<div class="diff">
+      <p class="fine">Proof: two readings compared field by field. Roadmap: live SN64 routing returns both readings.</p>
+      ${diffs.map((d, di) => `<div class="diff">
         <div class="diff-readings">
           <span><small>Pass A read</small><strong>${esc(diffValue(d, "a"))}</strong></span>
           <span><small>Pass B read</small><strong>${esc(diffValue(d, "b"))}</strong></span>
         </div>
         ${d.evidence ? `<p class="evidence">Evidence: “${esc(d.evidence)}”</p>` : ""}
         <p class="question">${esc(d.question)}</p>
+        <p class="fine">Customer answered? Tap the reading they confirmed. The ticket reseals on their word, not on a guess.</p>
+        <div class="row resolve-row">
+          <button class="btn ghost" type="button" data-resolve="${di}" data-side="a">Use Pass A: ${esc(diffValue(d, "a"))}</button>
+          <button class="btn primary" type="button" data-resolve="${di}" data-side="b">Use Pass B: ${esc(diffValue(d, "b"))}</button>
+        </div>
       </div>`).join("")}
     </div>` : "";
   const flags = verdict.flags.filter((f) => f.code !== "pass_disagreement").map((f) => `<div class="flag">
@@ -198,6 +205,7 @@ function renderTicket() {
       <h3>${title}</h3><p>${sub}</p>
       <div class="meter"><span style="width:${verdict.confidence}%"></span></div>
     </div>
+    ${sealCard()}
     ${disagreement}
     <div class="card ticket-card"><div class="ticket-stub"><span class="stub-icon"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2m0 3v2m0 3v2" stroke-dasharray="0.1 3.4"/></svg></span><div><h3>What they ordered</h3><small>Evidence under every line. Prices from the catalog.</small></div><span class="stub-count">${order.items.length} line${order.items.length===1?"":"s"}</span></div>${items}
       <div class="total"><span>Subtotal</span><span>${naira(order.subtotal)}</span></div>
@@ -215,11 +223,51 @@ function renderTicket() {
       <p class="fine">Copy, paste into WhatsApp, send it yourself. Approval stays with a person, every time.</p>
     </div>`;
   $("#copy-reply").addEventListener("click", async () => {
+    if (current.broken) { toast("Reseal the ticket before copying the reply."); return; }
     try { await navigator.clipboard.writeText($("#reply-text").textContent); toast("Reply copied. Paste it into WhatsApp."); }
     catch { toast("Copy blocked by the browser. Long press the reply to copy it."); }
   });
   $("#see-proof").addEventListener("click", () => show("verify"));
   $("#see-receipt").addEventListener("click", () => show("receipt"));
+  document.querySelectorAll("[data-resolve]").forEach((btn) => btn.addEventListener("click", () => {
+    const diff = current.verdict.comparison.diffs[Number(btn.dataset.resolve)];
+    const next = resolveDiff(current.order, current.second, diff, btn.dataset.side);
+    current.order = next.order; current.second = next.second;
+    current.verdict = verifyOrder(current.order, current.second);
+    current.seal = ticketSeal(current.order, current.verdict).code; current.broken = false;
+    renderTicket(); renderProof();
+    toast("Customer word locked in. Ticket resealed.");
+  }));
+  document.querySelectorAll("[data-qty]").forEach((btn) => btn.addEventListener("click", () => {
+    const item = current.order.items.find((i) => i.id === btn.dataset.qty);
+    if (!item) return;
+    item.qty = Math.max(1, item.qty + Number(btn.dataset.delta));
+    item.lineTotal = item.qty * item.unitPrice;
+    current.order.subtotal = current.order.items.reduce((sum, i) => sum + i.lineTotal, 0);
+    current.broken = !sealMatches(current.order, current.verdict, current.seal);
+    renderTicket(); renderProof();
+    if (current.broken) toast("Edit made. Echo Seal broken until you reseal.");
+  }));
+  const reseal = $("#reseal");
+  if (reseal) reseal.addEventListener("click", () => {
+    current.second = structuredClone(current.order);
+    current.verdict = verifyOrder(current.order, current.second);
+    current.seal = ticketSeal(current.order, current.verdict).code; current.broken = false;
+    renderTicket(); renderProof(); toast("Ticket resealed. New fingerprint minted.");
+  });
+}
+
+function sealCard() {
+  const seal = ticketSeal(current.order, current.verdict);
+  const bars = seal.bars.map((h) => `<span style="height:${h}px"></span>`).join("");
+  return `<div class="card seal-card ${current.broken ? "broken" : ""}">
+    <div class="seal-head"><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.1 2.1L15.4 9.6"/></svg></span>
+    <div><h3>Echo Seal</h3><p>${current.broken ? "Seal broken by your edit. The old code no longer matches this ticket." : "Sealed over items, prices, phone, area and verdict. Edit anything and the seal breaks in the open."}</p></div>
+    <span class="seal-state">${current.broken ? "Broken" : "Sealed"}</span></div>
+    <div class="seal-bars" aria-hidden="true">${bars}</div>
+    <p class="seal-code">${current.broken ? `Sealed as ${esc(current.seal)} · now computes ${esc(seal.code)}` : esc(current.seal)}</p>
+    ${current.broken ? '<button class="btn primary" id="reseal" type="button">Reseal ticket</button>' : '<p class="fine">Try it: tap + on any line. Watch the seal break, then reseal.</p>'}
+  </div>`;
 }
 
 function highlighted(order) {
@@ -267,10 +315,13 @@ function renderProof() {
     <div class="card"><h3>Evidence per line item</h3>${evidenceList}</div>
     <div class="card"><h3>Two readings</h3>
       ${passLine("Pass A", order)}
-      ${passLine("Pass B, SN64 routing preview", second)}
+      ${passLine("Pass B, second reading", second)}
       ${diffs.length
         ? diffs.map((d) => `<p class="question">${esc(d.question)}</p>`).join("")
         : "<p class=\"fine\">Both readings agree on items and quantities.</p>"}
+    </div>
+    <div class="card"><h3>Agreement matrix</h3><p class="fine">Every field, both readings, side by side. Agreement seals. Disagreement asks.</p>
+      ${agreementMatrix(order, second).map((r) => `<div class="matrix-row ${r.agree ? "agree" : "disagree-row"}"><span>${esc(r.label)}</span><span>${esc(r.a)}</span><span>${esc(r.b)}</span><strong>${r.agree ? "Agree" : "Ask"}</strong></div>`).join("")}
     </div>
     <div class="card"><h3>Checks that ran</h3>${checks}</div>`;
   $("#receipt-body").innerHTML = `
@@ -281,13 +332,16 @@ function renderProof() {
         <dt>Verdict</dt><dd>${esc(verdict.verdict.replace("_", " "))} · ${verdict.confidence}%</dd>
         <dt>Subtotal</dt><dd>${naira(order.subtotal)}</dd>
         <dt>Two passes</dt><dd>${diffs.length ? `Disagree on ${diffs.length} field${diffs.length === 1 ? "" : "s"}` : "Agree"}</dd>
-        <dt>Fingerprint</dt><dd class="fp-value">hp_${fp}</dd>
-        <dt>Subnet calls</dt><dd>Preview in this build</dd>
+        <dt>Echo Seal</dt><dd class="fp-value">${esc(current.seal)}${current.broken ? " (broken by edit)" : ""}</dd>
+        <dt>Subnet routing</dt><dd>Roadmap: live SN64 and SN75</dd>
         <dt>Auto sent</dt><dd>Never</dd>
       </dl>
-      <div class="barcode" aria-hidden="true"></div><p class="barcode-label">hp_${fp} · subnet preview receipt</p>
+      <div class="seal-bars" aria-hidden="true">${ticketSeal(order, verdict).bars.map((h) => `<span style="height:${h}px"></span>`).join("")}</div><p class="barcode-label">${esc(current.seal)} · Echo Seal receipt</p>
       ${verdict.clarifyingQuestion ? `<p class="question">${esc(verdict.clarifyingQuestion)}</p>` : ""}
-      <p class="fine">The fingerprint is a local checksum of the note, items and verdict, so any later edit shows. It is not an on chain record yet. SN75 storage is the planned home for receipts once live adapters are wired.</p>
+      <p class="fine">Proof: the Echo Seal is a checksum over the canonical ticket, so any later edit shows at once. Roadmap: SN75 storage keeps sealed receipts for audit.</p>
+    </div>
+    <div class="card"><h3>Subnet proof ledger</h3><p class="fine">Proof today and roadmap live call, route by route, with the payload fingerprint and the gate.</p>
+      ${subnetProofLedger(order, second, verdict).map((r) => `<div class="ledger-row"><div class="ledger-head"><strong>${esc(r.step)} · ${esc(r.subnet)}</strong><span class="fp-value">${esc(r.payload)}</span></div><p><strong>Proof:</strong> ${esc(r.proof)}</p><p><strong>Roadmap:</strong> ${esc(r.roadmap)}</p><p class="fine">Gate: ${esc(r.gate)}</p></div>`).join("")}
     </div>`;
 }
 
@@ -342,7 +396,7 @@ function renderEval() {
         <div><span>Items exact</span><strong>${result.itemCorrect}/${result.total} · ${result.itemAccuracy}%</strong><div class="meter eval-meter"><span style="width:${result.itemAccuracy}%"></span></div></div>
         <div><span>Verdict exact</span><strong>${result.verdictCorrect}/${result.total} · ${result.verdictAccuracy}%</strong><div class="meter eval-meter"><span style="width:${result.verdictAccuracy}%"></span></div></div>
       </div>
-      <p class="fine">Misses: ${result.misses.length ? esc(result.misses.join(", ")) : "none"}. Known limits behind them are written on each case below. Real customer audio, Pidgin and other languages are not covered by this reference set.</p>
+      <p class="fine">Misses: ${result.misses.length ? esc(result.misses.join(", ")) : "none"}. Security scope behind them are written on each case below. Real customer audio, Pidgin and other languages are not covered by this reference set.</p>
     </div>
     <div class="card"><h3>All 20 reference cases</h3>${cases}</div>`;
 }
@@ -351,6 +405,7 @@ renderEval();
 // Deep link for judges and screenshots, for example ?demo=chiamaka,
 // ?view=eval, or ?q=Please%20send%20two%20zobo%20to%20Yaba
 const params = new URLSearchParams(location.search);
+if (params.get("demo") === "echoseal") run("Please send zobo, two please, and one meat pie to Yaba. My number is 0705 555 0198.", "Echo Seal demo note");
 const demo = SAMPLES.find((s) => s.id === params.get("demo"));
 if (demo) { run(demo.transcript, `${demo.from} · ${demo.channel} · ${demo.seconds} seconds`); if (params.get("view")) show(params.get("view")); }
 else if (params.get("q")) run(params.get("q"), "Transcript from link");

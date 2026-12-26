@@ -23,7 +23,7 @@ Secondary sources agree on the prize split and add per track rubric weights. The
 Track 3 weights from secondary listings (Dapping summary of the event): product relevance 20 percent, effective use of subnets 20 percent, creativity 15 percent, technical execution 15 percent, design and UX 10 percent, competitive advantage 10 percent, growth potential 10 percent, plus up to 10 bonus points for integrating several subnets.
 
 - Product relevance: Nigerian shops sell through WhatsApp voice notes and lose sales to missed or late replies. HearProof turns each note into a checked ticket in seconds.
-- Effective use of subnets: SN64 Chutes for inference passes, SN75 Hippius for proof receipt storage, local verifier for catalog truth. Adapters are preview in this build and labelled as such. Wiring live endpoints is the top pre submission task.
+- Effective use of subnets: SN64 Chutes for inference passes, SN75 Hippius for proof receipt storage, local verifier for catalog truth. Proof and roadmap are labelled route by route in the subnet proof ledger. Roadmap: live SN64 and SN75 endpoints through the same gates.
 - Creativity: disagreement as a feature. The product sells the question it asks, not just the answer it gives.
 - Technical execution: tested pure core, evidence per line item, price conflict detection, miner scoring lab.
 - Design and UX: mobile first, one tap samples, verdict first, bottom navigation, modern inline SVG icons.

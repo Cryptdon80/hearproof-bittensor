@@ -495,3 +495,26 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 :root[data-theme="light"] .qa-icon.tone-verify{background:linear-gradient(145deg,#059669,#065f46);color:#fff}
 :root[data-theme="light"] .qa-icon.tone-receipt{background:linear-gradient(145deg,#92400e,#451a03);color:#fff}
 .qa-icon svg{color:#fff;stroke:#fff}
+
+/* Echo Seal elite layer, orange cream preserved */
+.seal-card{border:1.5px solid #ea580c;background:linear-gradient(145deg,#fff8ec,#ffedd5);transform:perspective(900px) rotateX(1.2deg);box-shadow:0 18px 34px rgba(154,52,18,.16)}
+html[data-theme="dark"] .seal-card{background:linear-gradient(145deg,#2a1608,#1c1006);color:#fff3d6}
+.seal-card.broken{border-color:#dc2626}
+.seal-head{display:flex;gap:12px;align-items:flex-start}.seal-head>div{flex:1}.seal-head h3{margin:0}.seal-head p{margin:4px 0 0}
+.seal-state{font-weight:800;color:#c2410c;background:#ffedd5;border-radius:999px;padding:5px 10px;font-size:.78rem}
+.seal-card.broken .seal-state{color:#fff;background:#dc2626}
+.seal-bars{display:flex;align-items:flex-end;gap:3px;height:38px;margin:14px 0 6px}
+.seal-bars span{flex:1;background:linear-gradient(180deg,#fb923c,#ea580c);border-radius:3px 3px 0 0;min-width:4px}
+.seal-card.broken .seal-bars span{background:linear-gradient(180deg,#f87171,#dc2626)}
+.seal-code{font-family:ui-monospace,monospace;font-weight:700;word-break:break-all}
+.qty-step{display:inline-flex;gap:6px}.qty-step button{width:34px;height:34px;border-radius:10px;border:1.5px solid #ea580c;background:#fff8ec;color:#c2410c;font-size:1.05rem;font-weight:800;cursor:pointer}
+html[data-theme="dark"] .qty-step button{background:#2a1608;color:#fdba74}
+.resolve-row{flex-wrap:wrap}.resolve-row .btn{flex:1 1 150px}
+.matrix-row{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;padding:9px 0;border-bottom:1px solid rgba(234,88,12,.18);align-items:center;font-size:.92rem}
+.matrix-row.disagree-row{color:#b91c1c;font-weight:600}
+.ledger-row{padding:12px 0;border-bottom:1px solid rgba(234,88,12,.18)}.ledger-row p{margin:5px 0}
+.ledger-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.seal-demo{border:1.5px solid #ea580c}
+@media(max-width:480px){.matrix-row{grid-template-columns:1fr 1fr;font-size:.86rem}}
+.ledger-row .fp-value{color:#7c2d12;background:#ffedd5;border-radius:8px;padding:3px 8px;font-family:ui-monospace,monospace}
+.proof-roadmap{padding:28px 20px 44px;max-width:760px;margin:0 auto}

@@ -1,6 +1,6 @@
 # Ideas and next steps, in order
 
-1. Wire one real SN64 Chutes inference call behind the Listen and Understand steps. Needs owner account and keys. Keep the preview fallback and label which path ran.
+1. Wire one real SN64 Chutes inference call behind the Listen and Understand steps. Needs owner account and keys. Keep the proof path labelled beside the roadmap live call.
 2. Record real sample audio for the three notes so the demo plays sound, not only text.
 3. Catalog editor: add items, prices and aliases, import from a photo of a price list later.
 4. Yoruba, Igbo, Hausa and Pidgin sample notes with a native speaker checking transcripts. This is the sharpest differentiator and needs care, not guessing.
