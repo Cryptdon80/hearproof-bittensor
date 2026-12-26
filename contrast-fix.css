@@ -1,0 +1,39 @@
+/* Contrast repair 26 Dec: solid dark hero cards, dark ink on the seal */
+#p3SealState{color:#431407;opacity:1}
+.glass-card{background:#2a1807;color:#fff8ec}
+.hero-stats div{background:#2a1807}
+.cine .lede{color:#fbeed3}
+.cine .eyebrow{color:#ffe0ae}
+.cine .status-pill{background:#2a1807;color:#ffe9c4}
+.cine .grad{background:linear-gradient(100deg,#fff3d6,#ffc46b 55%,#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn.primary{background:#9a4a04;color:#ffffff}
+html[data-theme="light"] em{color:#8a4704}
+html[data-theme="light"] .score{color:#7a3c00}
+textarea::placeholder,input::placeholder{color:#6b4a26;opacity:1}
+html:not([data-theme="light"]) textarea::placeholder,html:not([data-theme="light"]) input::placeholder{color:#b9c6d6;opacity:1}
+html[data-theme="light"] .view p{color:#4a3517}
+html[data-theme="light"] .cine .lede{color:#fbeed3}
+html[data-theme="light"] .cine .eyebrow{color:#ffe0ae}
+
+input[type="checkbox"],input[type="radio"]{-webkit-appearance:none;appearance:none;width:44px;height:26px;min-width:44px;flex:0 0 44px;margin:0;padding:0;border-radius:999px;cursor:pointer;background:transparent;border:2px solid #5b6b7d;position:relative}
+input[type="checkbox"]::after,input[type="radio"]::after{content:"";position:absolute;top:50%;left:3px;width:16px;height:16px;border-radius:50%;background:#5b6b7d;transform:translateY(-50%)}
+input[type="checkbox"]:checked,input[type="radio"]:checked{background:#ea580c;border-color:#ea580c}
+input[type="checkbox"]:checked::after,input[type="radio"]:checked::after{left:21px;background:#ffffff}
+html[data-theme="dark"] input[type="checkbox"],html[data-theme="dark"] input[type="radio"]{background:transparent;border-color:#aebfd2}
+html[data-theme="dark"] input[type="checkbox"]::after,html[data-theme="dark"] input[type="radio"]::after{background:#aebfd2}
+html[data-theme="dark"] input[type="checkbox"]:checked,html[data-theme="dark"] input[type="radio"]:checked{background:#ea580c;border-color:#ea580c}
+html[data-theme="dark"] input[type="checkbox"]:checked::after,html[data-theme="dark"] input[type="radio"]:checked::after{background:#ffffff}
+input[type="range"]{-webkit-appearance:none;appearance:none;height:44px;margin:0;padding:0;border:0;background:transparent;accent-color:#ea580c;cursor:pointer}
+input[type="range"]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:#ea580c}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:#ffffff;border:3px solid #ea580c}
+input[type="range"]::-moz-range-track{height:8px;border-radius:999px;background:#ea580c}
+input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#ffffff;border:3px solid #ea580c}
+.p3-seal b,.p3-seal #p3SealState{background:#431407;color:#ffe9c4;border-radius:999px;padding:2px 8px;opacity:1}
+:root[data-theme="light"] .cine .lede{color:#fbeed3!important}
+:root[data-theme="light"] .cine .eyebrow{color:#ffe0ae!important}
+:root[data-theme="light"] .cine .status-pill{background:#2a1807!important;color:#ffe9c4!important}
+.cine .status-pill{background:#2a1807!important;color:#ffe9c4!important}
+.cine .hero-stats div{background:#2a1807!important}
+.cine .hero-stats span{color:#f3ddba!important}
+:root[data-theme="light"] em{color:#8a4704!important}
+:root[data-theme="light"] .brand em{background:linear-gradient(100deg,#9a4a04,#c2410c);-webkit-background-clip:text;background-clip:text;color:transparent}
